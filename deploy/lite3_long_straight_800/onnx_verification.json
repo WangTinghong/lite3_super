@@ -1,0 +1,20 @@
+{
+  "runtime": "ONNX Runtime CPU 1.22.0",
+  "cases": 353,
+  "max_absolute_action_error": 2.4437904357910156e-06,
+  "max_absolute_target_error_rad": 6.109476089477539e-07,
+  "sha256_onnx": "61baa98d89ef2db63e42ffaae3968b93fc83b0efd9821d0a69e8abe27df75f45",
+  "official_source_commit": "c2432945161d38fec8633a997ce5f9f0dc8c5ec2",
+  "cpp_policy_replay": {
+    "frames_per_configuration": 180,
+    "max_absolute_joint_target_error_rad": 5.96046e-07,
+    "configurations": [
+      "hardware command scaling",
+      "simulation command scaling"
+    ],
+    "host": "macOS arm64",
+    "non_finite_gyro_rejected": true
+  },
+  "linux_x86_hardware_build_offline_self_check": "passed; robot interface not initialized",
+  "arm_motion_host_verification": "pending"
+}

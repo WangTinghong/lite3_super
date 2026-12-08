@@ -1,0 +1,207 @@
+{
+  "spec_hash": "729df4a66567a3c7e768b1793c60198ca78426bcce73631e22bcbc2aca752366",
+  "source_checkpoint_sha256": "dc1345c4003728007182a22b23a9311afba8a8473ccb76e30f92e92b85005e10",
+  "source_task_config_sha256": "95188d743a0b13dc0ee74ee0c481f845020d51ae17005d72b771c1ad270a15ea",
+  "source_sim_interactions": 4116480,
+  "source_network_precision": "bf16",
+  "command_frame": "body_xy_world_yaw",
+  "joint_names": [
+    "FL_HipX_joint",
+    "FL_HipY_joint",
+    "FL_Knee_joint",
+    "FR_HipX_joint",
+    "FR_HipY_joint",
+    "FR_Knee_joint",
+    "HL_HipX_joint",
+    "HL_HipY_joint",
+    "HL_Knee_joint",
+    "HR_HipX_joint",
+    "HR_HipY_joint",
+    "HR_Knee_joint"
+  ],
+  "action_joint_names": [
+    "FL_HipX_joint",
+    "FL_HipY_joint",
+    "FL_Knee_joint",
+    "FR_HipX_joint",
+    "FR_HipY_joint",
+    "FR_Knee_joint",
+    "HL_HipX_joint",
+    "HL_HipY_joint",
+    "HL_Knee_joint",
+    "HR_HipX_joint",
+    "HR_HipY_joint",
+    "HR_Knee_joint"
+  ],
+  "default_joint_positions": [
+    0.0,
+    -1.0,
+    1.8,
+    0.0,
+    -1.0,
+    1.8,
+    0.0,
+    -1.0,
+    1.8,
+    0.0,
+    -1.0,
+    1.8
+  ],
+  "action_scales": [
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25,
+    0.25
+  ],
+  "stiffness": [
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0,
+    20.0
+  ],
+  "damping": [
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7,
+    0.7
+  ],
+  "control_dt_seconds": 0.02,
+  "observation_layout": [
+    {
+      "name": "base_angular_velocity_body",
+      "width": 3
+    },
+    {
+      "name": "projected_gravity_body",
+      "width": 3
+    },
+    {
+      "name": "joint_position_offset_with_encoder_bias",
+      "width": 12
+    },
+    {
+      "name": "joint_velocity",
+      "width": 12
+    },
+    {
+      "name": "previous_unscaled_action",
+      "width": 12
+    },
+    {
+      "name": "velocity_command_body_xy_world_yaw",
+      "width": 3
+    },
+    {
+      "name": "gait_phase_sin_cos",
+      "width": 2
+    },
+    {
+      "name": "relative_heading_error_sin",
+      "width": 1
+    },
+    {
+      "name": "relative_heading_error_cos_minus_one",
+      "width": 1
+    }
+  ],
+  "gait_phase": {
+    "clock": "episode_elapsed_time",
+    "period_seconds": 0.54,
+    "columns": [
+      45,
+      46
+    ],
+    "ticks": 27,
+    "feature_order": [
+      "sin",
+      "cos"
+    ],
+    "standing_command_threshold": 0.1
+  },
+  "heading_reference": {
+    "columns": [
+      47,
+      48
+    ],
+    "source": "IMU angular rate projected on world vertical",
+    "error": "target minus heading; trapezoidal integration",
+    "forward_minimum_mps": 0.55,
+    "near_zero_tolerance": 0.001,
+    "retain_in_stand": true,
+    "reset_in_manual_turn_or_lateral_motion": true,
+    "modifies_velocity_command": false
+  },
+  "joint_target_formula": "default_joint_positions + actions * action_scales",
+  "inference_action": "deterministic_mean",
+  "format": "supermimic_moe_velocity_policy_v1",
+  "iteration": 800,
+  "input_name": "obs_history",
+  "output_name": "actions",
+  "dtype": "float32",
+  "export_network_precision": "fp32",
+  "input_shape": [
+    null,
+    245
+  ],
+  "output_shape": [
+    null,
+    12
+  ],
+  "observation_dim": 49,
+  "history_length": 5,
+  "history_order": "frame_major_oldest_first",
+  "history_reset": "repeat_initial_frame",
+  "normalization": {
+    "statistics_in_graph": true,
+    "split": "history_and_current_frame",
+    "formula": "clamp((x-mean)/(sqrt(var)+1e-6),-10,10)"
+  },
+  "action_semantics": "unscaled_joint_position_offsets",
+  "action_transform": "identity",
+  "actor_input_order": "latent_body_velocity_current_frame",
+  "actor_input_dim": 84,
+  "encoder": {
+    "type": "moe",
+    "experts": 8,
+    "latent_dim": 32,
+    "velocity_dim": 3,
+    "output_dim": 35,
+    "gate_input": "normalized_history",
+    "latent_normalization": "l2_after_mixture",
+    "velocity": {
+      "frame": "body",
+      "components": [
+        "vx",
+        "vy",
+        "vz"
+      ],
+      "units": "m/s",
+      "time": "current",
+      "normalization": "none"
+    }
+  }
+}

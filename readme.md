@@ -18,3 +18,7 @@ bash train_local.sh --run-name lite3_flat
 CPU 检查覆盖模型、动作映射、PD 站立、世界模型及完整想象策略梯度。新策略不能加载 Go2 或旧 PPO 权重，也不能直接用于旧真机部署接口。
 
 旧流程见 [DreamWaQ／AMP 说明](docs/LEGACY_DREAMWAQ.md)，在原环境中运行 `bash train_ppo_legacy.sh`。
+
+## Lite3 直行候选和部署
+
+[`model_800.pt` 的训练结果与验证范围](docs/LITE3_LONG_STRAIGHT_800.md) · [ONNX 和官方 C++ 部署适配](deploy/lite3_long_straight_800/README.md)
