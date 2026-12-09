@@ -1,0 +1,8 @@
+{
+  "upstream_commit": "c2432945161d38fec8633a997ce5f9f0dc8c5ec2",
+  "platform": "GPUFree Linux x86_64, GNU 11.4.0",
+  "sim_x86": {"check_policy_passed": true, "frames": 180, "max_joint_target_delta_rad": 0.00000143051},
+  "motion_sdk_x86": {"check_policy_passed": true, "frames": 180, "max_joint_target_delta_rad": 0.000000596046},
+  "robot_interface_opened": false,
+  "arm_build_validated": false
+}

@@ -1,0 +1,6 @@
+{
+  "checkpoints": {
+    "candidate": "../../../deploy/lite3_c54_straight_1000/model_1000_playback.pt",
+    "C_original": "C_600.pt"
+  }
+}
