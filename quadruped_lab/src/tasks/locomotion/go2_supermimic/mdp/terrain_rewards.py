@@ -8,7 +8,7 @@ from src.assets.robots.lite3.constants import FOOT_COLLISION_RADIUS_M
 
 from .reference_rotations import quat_to_mat
 from .reference_state import FEET, FOOT_CONTACT_FORCE, POSE, VELOCITY_HEADING, normalized_gravity, yaw_rotate_inverse
-from .state_spec import COMMAND_MODE, CONTACT, CONTACT_TIME, CONTEXT_ORIGIN, HEADING_TARGET, HIGH_STAIR_HEADING_MODE
+from .state_spec import FLAT_FORWARD_MODE, COMMAND_MODE, CONTACT, CONTACT_TIME, CONTEXT_ORIGIN, HEADING_TARGET, HIGH_STAIR_HEADING_MODE
 
 
 def flat_ground_weight(task, physical):
@@ -42,7 +42,7 @@ def front_riser_clearance_shortfall(task, state, next_state):
             # 想象计时按接触概率加权，先恢复条件支撑时长。
             stance_time = state.memory[:, CONTACT_TIME][:, :2] / front_contact.clamp_min(1e-6)
             gait = task.cfg.reward.gait
-            stance_target = gait.period * gait.stance_fraction
+            stance_target = task.gait_period(state.command) * gait.stance_fraction
             ready = (1. - (stance_target - stance_time) / prelift).clamp(0., 1.)
             other_contacts = contact.sum(-1, keepdim=True) - front_contact
             support = (other_contacts / 2.).clamp(0., 1.)
@@ -239,9 +239,12 @@ def terrain_reward_terms(task, state, next_state, velocity):
         speed = ((vx - 0.20) / 0.10).clamp(0., 1.) * ((0.85 - vx) / 0.15).clamp(0., 1.)
         straight = speed * (vy.abs() <= 0.10) * (yaw.abs() <= 0.25)
     if scales.flat_forward_velocity_error:
+        forward = straight
+        if task.cfg.commands.rel_flat_forward_envs:
+            forward = (state.memory[:, COMMAND_MODE] == FLAT_FORWARD_MODE).to(velocity.dtype)
         error = (velocity[:, 0] - vx) / cfg.flat_forward_velocity_error_scale
         terms["flat_forward_velocity_error"] = (
-            straight * flat_ground_weight(task, next_state.physical) * -torch.expm1(-error.square()))
+            forward * flat_ground_weight(task, next_state.physical) * -torch.expm1(-error.square()))
     if scales.front_riser_clearance_shortfall:
         terms["front_riser_clearance_shortfall"] = straight * front_riser_clearance_shortfall(task, state, next_state)
     if scales.first_riser_swing_shortfall:

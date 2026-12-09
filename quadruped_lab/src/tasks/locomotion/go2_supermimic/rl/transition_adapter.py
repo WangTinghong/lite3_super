@@ -17,10 +17,12 @@ from ..config.env_cfgs import (
 )
 from ..mdp.commands import heading_command
 from ..mdp.curriculums import CommandCurriculum, TerrainCurriculum
+from ..mdp.gait_rewards import GAIT_MODES
 from ..mdp.state_spec import (
-    ACTION_DIM, COMMAND_TIMER, CONTEXT_DIM, CONTEXT_ENCODER_BIAS, CONTEXT_FRICTION,
+    ACTION_DIM, COMMAND_TIMER, CONTEXT_ENCODER_BIAS, CONTEXT_FRICTION, CONTEXT_FLAT_FAMILY,
     CONTEXT_ORIGIN, CONTEXT_RANGES, CONTEXT_ZERO_PROBABILITY, JOINT_NAMES,
-    COMMAND_MODE, COMMAND_OVERRIDE, ELAPSED_TIME, FIXED_STRAIGHT_MODE, HEADING_TARGET,
+    COMMAND_MODE, COMMAND_OVERRIDE, ELAPSED_TIME, FIXED_STRAIGHT_MODE, FLAT_FORWARD_MODE,
+    HEADING_TARGET, PURE_SIDE_MODE,
     HIGH_STAIR_HEADING_MODE, STANDING,
 )
 from ..mdp.reference_task import Go2ReferenceTaskModel
@@ -94,6 +96,7 @@ class Go2TransitionAdapter:
             self.context_version = torch.zeros(self.num_envs, dtype=torch.long, device=self.device)
             self._state = None
             self._play_commands = None
+            self._play_gait = GAIT_MODES["bound" if self.cfg.reward.gait.train_fixed_bound else "auto"]
             self.last_metrics = {}
             self._episode_reward_sums = {name: torch.zeros(self.num_envs, device=self.device)
                                          for name in self.cfg.to_dict()["reward"]["scales"]}
@@ -133,6 +136,15 @@ class Go2TransitionAdapter:
 
     # ---------- 回合重置 ----------
 
+    @torch.no_grad()
+    def set_play_gait(self, mode="auto"):
+        """在评估时选择自动、固定 trot 或固定 bound。"""
+        if not self.play or self.task.gait_switch_start is None or mode not in GAIT_MODES:
+            raise ValueError("Gait override requires a dual-gait playback and auto, trot or bound")
+        self._play_gait = GAIT_MODES[mode]
+        if self._state is not None:
+            self._state.memory[:, self.task.gait_switch_start + 2] = self._play_gait
+
     def _reset_stair_approach_root(self, env, env_ids, pose_range, velocity_range=None):
         focused = self._high_stair_starts[env_ids]
         ordinary_ids = env_ids[~focused]
@@ -155,7 +167,7 @@ class Go2TransitionAdapter:
         terrain.terrain_types[ids] = self.terrain_curriculum.family_ids[ids] + self.map.rings
 
     def _context(self, ids):
-        context = torch.zeros((ids.numel(), CONTEXT_DIM), dtype=torch.float32, device=self.device)
+        context = torch.zeros((ids.numel(), self.task.spec.context_dim), dtype=torch.float32, device=self.device)
         foot = self.raw_env.sim.mj_model.geom("robot/FL_FOOT_collision").id
         friction = self.raw_env.sim.model.geom_friction
         context[:, CONTEXT_FRICTION] = (friction[ids, foot, 0] if friction.ndim == 3 else friction[foot, 0])
@@ -168,6 +180,9 @@ class Go2TransitionAdapter:
         bounds, probability = self.command_curriculum.parameters(self.terrain_curriculum.family_ids[ids])
         context[:, CONTEXT_RANGES] = bounds
         context[:, CONTEXT_ZERO_PROBABILITY] = probability.squeeze(-1)
+        if self.cfg.commands.rel_pure_side_envs or self.cfg.commands.rel_flat_forward_envs:
+            flat_family = self.map.family_names.index("flat")
+            context[:, CONTEXT_FLAT_FAMILY] = self.terrain_curriculum.family_ids[ids] == flat_family
         return context
 
     def _set_high_stair_commands(self, ids, state):
@@ -206,6 +221,17 @@ class Go2TransitionAdapter:
             reset_state.memory[:, COMMAND_OVERRIDE] = 1
         elif self._high_stair_speeds is not None:
             self._set_high_stair_commands(ids, reset_state)
+        if self.task.gait_switch_start is not None:
+            if self.play:
+                gait_mode = self._play_gait
+            elif self.cfg.reward.gait.train_fixed_bound:
+                gait_mode = GAIT_MODES["bound"]
+            else:
+                sample = torch.rand(ids.shape, device=self.device)
+                # 同速回合覆盖两种步态，也采集自动升速和降速过渡。
+                gait_mode = torch.where(sample < 0.20, GAIT_MODES["trot"],
+                                        torch.where(sample < 0.50, GAIT_MODES["bound"], GAIT_MODES["auto"]))
+            self.task.reset_gait(reset_state, gait_mode)
         if self._state is None:
             self._state = reset_state.detached_clone()
         else:
@@ -291,6 +317,12 @@ class Go2TransitionAdapter:
         if self.cfg.commands.rel_fixed_straight_envs:
             self.last_metrics["fixed_straight_fraction"] = (
                 (before.memory[:, COMMAND_MODE] == FIXED_STRAIGHT_MODE).float().mean())
+        if self.cfg.commands.rel_pure_side_envs:
+            self.last_metrics["pure_side_fraction"] = (
+                (before.memory[:, COMMAND_MODE] == PURE_SIDE_MODE).float().mean())
+        if self.cfg.commands.rel_flat_forward_envs:
+            self.last_metrics["flat_forward_fraction"] = (
+                (before.memory[:, COMMAND_MODE] == FLAT_FORWARD_MODE).float().mean())
         if high_stair_fraction is not None:
             self.last_metrics["high_stair_straight_env_fraction"] = high_stair_fraction
         return EnvStep(final, self._state.detached_clone(), reward, terminated, truncated, versions)

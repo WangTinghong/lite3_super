@@ -87,11 +87,14 @@ class Go2ReferenceCfg(BaseConfig):
         num_critic_obs = 262
 
     class experiment:
-        """声明步态相位观测与想象端接触来源。"""
+        """声明观测、世界模型输入与想象端接触来源。"""
 
         contact_source = "model"  # 想象端默认使用受监督接触概率；height可显式选择足高近似对照。
+        wm_terrain_scan = True  # 关闭时只屏蔽世界模型扫描中的地形起伏。
         actor_phase = True  # 原45维末尾追加sin／cos，相位与步态奖励共用时钟。
+        actor_foot_phase = False  # 可选追加四足各自的 sin／cos 参考时钟。
         lite3_shank_collision_radius_m = LEGACY_SHANK_COLLISION_RADIUS_M
+        lite3_shank_foot_end_trim_m = 0.0  # 沿小腿碰撞胶囊轴缩回足侧端点的距离。
 
     class sim:
         """平地和粗糙地形共用的仿真预算；物理步长以秒计。"""
@@ -156,6 +159,13 @@ class Go2ReferenceCfg(BaseConfig):
         critic_bf16 = True  # 价值MLP默认使用CUDA BF16，输出与返回递推仍为FP32。
         enable_control_updates = True
         standing_zero_noise = True  # 站立命令采集关闭额外动作噪声，保留固定无噪声组。
+
+        class bound_explore:
+            """可选的真实采集偏置，验证与导出仍使用策略原始动作。"""
+
+            fraction = 0.0
+            blend = 0.0
+            fade_iterations = (500, 2200)
 
         class driver:
             """外部策略在真实采集中代替当前策略行动，只贡献数据而不参与更新。"""
@@ -242,6 +252,10 @@ class Go2ReferenceCfg(BaseConfig):
         rel_heading_envs = 1.0
         rel_standing_envs = 0.1
         rel_forward_envs = 0.05
+        rel_flat_forward_envs = 0.0  # 平地子地形中专门采集纯前进的行走窗口比例。
+        flat_forward_speeds = (0.30, 0.45, 0.60, 0.75, 0.85, 1.00)
+        rel_pure_side_envs = 0.0  # 平地子地形非站立窗口内的纯侧移比例。
+        pure_side_speeds = (0.15, 0.25, 0.30)  # 左右等概率的侧移速度幅值，米每秒。
         rel_fixed_straight_envs = 0.0  # 行走指令窗口中固定低速直行的比例。
         fixed_straight_speed = 0.30  # 固定直行的机身前向速度，米每秒。
         high_stair_straight_fraction = 0.0  # 固定 L4/L5 训练环境中采集正面入阶的回合比例。
@@ -274,6 +288,11 @@ class Go2ReferenceCfg(BaseConfig):
             """相位按来源足名配置；软接触只用于想象近似。"""
 
             period = 0.6
+            speed_period_points = ()  # 可选 (前向速度绝对值, 周期秒数)，按速度线性插值。
+            bound_switch_speeds = ()  # 可选 (回到 trot 的速度, 进入 bound 的速度)。
+            bound_blend_s = 0.36
+            train_fixed_bound = False  # 固定 bound 专项训练使用全部采集环境。
+            bound_expected_mismatch = False  # 对软接触按伯努利失配概率评分。
             offsets = {"FR": 0.0, "FL": 0.5, "HR": 0.5, "HL": 0.0}
             stance_fraction = 0.56
             command_threshold = 0.1
@@ -308,9 +327,13 @@ class Go2ReferenceCfg(BaseConfig):
             front_swing_clearance = 0.0
             front_reach_shortfall = 0.0
             diagonal_contact_mismatch = 0.0
+            bound_contact_mismatch = 0.0
+            bound_swing_force = 0.0
+            bound_stance_speed = 0.0
             pose = 0.5
             lin_vel_z = -2.0
             body_orientation_l2 = -0.2
+            body_roll_bias = 0.0  # 持续侧倾的低通损失，平地定向对照启用。
             smoothness = -0.01
             stand_still = -2.0
             stand_still_joint_vel_l2 = -0.1  # 仅在站立命令下约束关节速度，权重是待训练验证的初值。

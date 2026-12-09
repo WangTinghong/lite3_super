@@ -1,0 +1,2179 @@
+{
+  "speeds": [
+    0.3,
+    0.45,
+    0.6,
+    0.75,
+    0.85,
+    1.0
+  ],
+  "offsets_m": {
+    "A": 0.0,
+    "B": 0.015,
+    "C": 0.03
+  },
+  "warmup": 200,
+  "seed": 0,
+  "targets_m": {
+    "A": [
+      0.2850792706012726,
+      0.28442317247390747,
+      0.28387361764907837,
+      0.2830876260995865,
+      0.28242143988609314,
+      0.281289741396904
+    ],
+    "B": [
+      0.3000792706012726,
+      0.2994231724739075,
+      0.2988736176490784,
+      0.2980876260995865,
+      0.29742143988609315,
+      0.296289741396904
+    ],
+    "C": [
+      0.3150792706012726,
+      0.3144231724739075,
+      0.3138736176490784,
+      0.3130876260995865,
+      0.31242143988609317,
+      0.311289741396904
+    ]
+  },
+  "budgets": {
+    "A": {
+      "actor": {
+        "attempted_batches": 600,
+        "frozen_batches": 0,
+        "optimizer_steps": 600,
+        "skipped_unfrozen_batches": 0,
+        "used_seed_draws": 1228800,
+        "any_forward_flat_seed_draws": 427645,
+        "any_forward_dedicated_flat_seed_draws": 426489,
+        "any_forward_flat_fraction": 0.34801839192708334,
+        "any_forward_dedicated_flat_fraction": 0.34707763671875,
+        "forward_speed_threshold_mps": 0.55,
+        "locally_flat_seed_draws": 289590,
+        "dedicated_flat_seed_draws": 288836,
+        "established_seed_draws": 286912,
+        "locally_flat_fraction": 0.2356689453125,
+        "dedicated_flat_fraction": 0.23505533854166666,
+        "established_fraction": 0.23348958333333333,
+        "applied_lr_range": [
+          3.999570310497802e-07,
+          0.00023959176905918866
+        ],
+        "target_flat_fraction": 0.4,
+        "met_flat_fraction": false
+      },
+      "coverage": {
+        "total_windows": 1228800,
+        "active_085": 61330,
+        "active_100": 66870,
+        "gait_windows": {
+          "0.3": 66574,
+          "0.45": 59077,
+          "0.6": 74038,
+          "0.75": 57281,
+          "0.85": 61330,
+          "1.0": 66870
+        }
+      },
+      "steps": {
+        "200": 2068480,
+        "400": 3092480,
+        "600": 4116480
+      }
+    },
+    "B": {
+      "actor": {
+        "attempted_batches": 600,
+        "frozen_batches": 0,
+        "optimizer_steps": 600,
+        "skipped_unfrozen_batches": 0,
+        "used_seed_draws": 1228800,
+        "any_forward_flat_seed_draws": 436930,
+        "any_forward_dedicated_flat_seed_draws": 435837,
+        "any_forward_flat_fraction": 0.35557454427083335,
+        "any_forward_dedicated_flat_fraction": 0.35468505859375,
+        "forward_speed_threshold_mps": 0.55,
+        "locally_flat_seed_draws": 292649,
+        "dedicated_flat_seed_draws": 291897,
+        "established_seed_draws": 290304,
+        "locally_flat_fraction": 0.23815836588541667,
+        "dedicated_flat_fraction": 0.23754638671875,
+        "established_fraction": 0.23625,
+        "applied_lr_range": [
+          3.999570310497802e-07,
+          0.00023959176905918866
+        ],
+        "target_flat_fraction": 0.4,
+        "met_flat_fraction": false
+      },
+      "coverage": {
+        "total_windows": 1228800,
+        "active_085": 61848,
+        "active_100": 68008,
+        "gait_windows": {
+          "0.3": 58956,
+          "0.45": 71790,
+          "0.6": 70986,
+          "0.75": 63791,
+          "0.85": 61848,
+          "1.0": 68008
+        }
+      },
+      "steps": {
+        "200": 2068480,
+        "400": 3092480,
+        "600": 4116480
+      }
+    },
+    "C": {
+      "actor": {
+        "attempted_batches": 600,
+        "frozen_batches": 0,
+        "optimizer_steps": 600,
+        "skipped_unfrozen_batches": 0,
+        "used_seed_draws": 1228800,
+        "any_forward_flat_seed_draws": 462835,
+        "any_forward_dedicated_flat_seed_draws": 461741,
+        "any_forward_flat_fraction": 0.3766560872395833,
+        "any_forward_dedicated_flat_fraction": 0.3757657877604167,
+        "forward_speed_threshold_mps": 0.55,
+        "locally_flat_seed_draws": 288620,
+        "dedicated_flat_seed_draws": 287856,
+        "established_seed_draws": 286174,
+        "locally_flat_fraction": 0.23487955729166668,
+        "dedicated_flat_fraction": 0.2342578125,
+        "established_fraction": 0.23288899739583332,
+        "applied_lr_range": [
+          3.999570310497802e-07,
+          0.00023959176905918866
+        ],
+        "target_flat_fraction": 0.4,
+        "met_flat_fraction": false
+      },
+      "coverage": {
+        "total_windows": 1228800,
+        "active_085": 57396,
+        "active_100": 63632,
+        "gait_windows": {
+          "0.3": 89744,
+          "0.45": 69275,
+          "0.6": 70695,
+          "0.75": 67476,
+          "0.85": 57396,
+          "1.0": 63632
+        }
+      },
+      "steps": {
+        "200": 2068480,
+        "400": 3092480,
+        "600": 4116480
+      }
+    }
+  },
+  "scores": {
+    "source": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.5358200073242188,
+          "pitch_rms_deg": 0.16834401339292526,
+          "tilt_peak_p95_deg": 0.6226940751075745,
+          "pitch_rate_rms_deg_s": 3.071467876434326,
+          "vx_mean_mps": 0.2979091852903366,
+          "roll_abs_mean_deg": 0.13706906884908676,
+          "roll_ac_rms_deg": 0.10676823928952217,
+          "yaw_abs_drift_deg_s": 0.8464203476905823,
+          "yaw_peak_excursion_deg": 4.227869510650635,
+          "cross_track_peak_m": 0.11954689025878906,
+          "three_or_more_loaded_fraction": 0.1469999998807907,
+          "stride_pitch_range_deg": 0.5423830896615982,
+          "touchdown_pitch_rate_rms_deg_s": 4.013158559799194,
+          "handoff_front_load_share_rate_s": 10.353403568267822,
+          "mean_com_height_m": 0.26404857635498047,
+          "mean_root_height_m": 0.2850790023803711,
+          "positive_joint_work_j_per_m": 19.015947341918945,
+          "stance_knee_abs_FL_deg": 99.67111587524414,
+          "stance_knee_abs_FR_deg": 100.32899856567383,
+          "stance_knee_abs_HL_deg": 99.38032150268555,
+          "stance_knee_abs_HR_deg": 99.24918746948242
+        },
+        "peak_fz_n": {
+          "FL": 90.86434936523438,
+          "FR": 92.52088928222656,
+          "HL": 85.98644638061523,
+          "HR": 82.76831817626953
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.185853362083435,
+          "pitch_rms_deg": 0.20546914637088776,
+          "tilt_peak_p95_deg": 0.6851912140846252,
+          "pitch_rate_rms_deg_s": 3.556764841079712,
+          "vx_mean_mps": 0.4435849040746689,
+          "roll_abs_mean_deg": 0.13444051146507263,
+          "roll_ac_rms_deg": 0.09814587235450745,
+          "yaw_abs_drift_deg_s": 0.902677446603775,
+          "yaw_peak_excursion_deg": 4.508874177932739,
+          "cross_track_peak_m": 0.16106605529785156,
+          "three_or_more_loaded_fraction": 0.15600000321865082,
+          "stride_pitch_range_deg": 0.6409560143947601,
+          "touchdown_pitch_rate_rms_deg_s": 5.017515182495117,
+          "handoff_front_load_share_rate_s": 11.278351545333862,
+          "mean_com_height_m": 0.26337987184524536,
+          "mean_root_height_m": 0.2844219207763672,
+          "positive_joint_work_j_per_m": 19.71702289581299,
+          "stance_knee_abs_FL_deg": 99.5385971069336,
+          "stance_knee_abs_FR_deg": 100.0135612487793,
+          "stance_knee_abs_HL_deg": 98.92505264282227,
+          "stance_knee_abs_HR_deg": 98.75617980957031
+        },
+        "peak_fz_n": {
+          "FL": 98.98494720458984,
+          "FR": 95.39163589477539,
+          "HL": 90.02960968017578,
+          "HR": 85.97320175170898
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.7131458520889282,
+          "pitch_rms_deg": 0.21683024615049362,
+          "tilt_peak_p95_deg": 0.7379471063613892,
+          "pitch_rate_rms_deg_s": 3.739659070968628,
+          "vx_mean_mps": 0.5897125899791718,
+          "roll_abs_mean_deg": 0.13241475075483322,
+          "roll_ac_rms_deg": 0.10358238592743874,
+          "yaw_abs_drift_deg_s": 0.052030790597200394,
+          "yaw_peak_excursion_deg": 0.6310814321041107,
+          "cross_track_peak_m": 0.01705169677734375,
+          "three_or_more_loaded_fraction": 0.16899999976158142,
+          "stride_pitch_range_deg": 0.6977601796388626,
+          "touchdown_pitch_rate_rms_deg_s": 5.302051782608032,
+          "handoff_front_load_share_rate_s": 12.291064977645874,
+          "mean_com_height_m": 0.26291221380233765,
+          "mean_root_height_m": 0.2838771790266037,
+          "positive_joint_work_j_per_m": 21.664164543151855,
+          "stance_knee_abs_FL_deg": 99.12820434570312,
+          "stance_knee_abs_FR_deg": 99.48620986938477,
+          "stance_knee_abs_HL_deg": 98.22423934936523,
+          "stance_knee_abs_HR_deg": 98.1052017211914
+        },
+        "peak_fz_n": {
+          "FL": 102.41180038452148,
+          "FR": 103.76382446289062,
+          "HL": 93.72150421142578,
+          "HR": 97.40582275390625
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.960341215133667,
+          "pitch_rms_deg": 0.25257204473018646,
+          "tilt_peak_p95_deg": 0.7817413806915283,
+          "pitch_rate_rms_deg_s": 4.325679779052734,
+          "vx_mean_mps": 0.7352612018585205,
+          "roll_abs_mean_deg": 0.11909160390496254,
+          "roll_ac_rms_deg": 0.13500406593084335,
+          "yaw_abs_drift_deg_s": 0.07504377514123917,
+          "yaw_peak_excursion_deg": 0.652265191078186,
+          "cross_track_peak_m": 0.018016815185546875,
+          "three_or_more_loaded_fraction": 0.17350000143051147,
+          "stride_pitch_range_deg": 0.7651248723268509,
+          "touchdown_pitch_rate_rms_deg_s": 5.579896926879883,
+          "handoff_front_load_share_rate_s": 13.102119445800781,
+          "mean_com_height_m": 0.26228949427604675,
+          "mean_root_height_m": 0.28308939933776855,
+          "positive_joint_work_j_per_m": 24.090007781982422,
+          "stance_knee_abs_FL_deg": 98.48685455322266,
+          "stance_knee_abs_FR_deg": 98.81705856323242,
+          "stance_knee_abs_HL_deg": 97.19596862792969,
+          "stance_knee_abs_HR_deg": 97.31384658813477
+        },
+        "peak_fz_n": {
+          "FL": 113.00434875488281,
+          "FR": 112.19090270996094,
+          "HL": 99.49535751342773,
+          "HR": 97.40857696533203
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.999590754508972,
+          "pitch_rms_deg": 0.2861633896827698,
+          "tilt_peak_p95_deg": 0.8263889849185944,
+          "pitch_rate_rms_deg_s": 4.833892822265625,
+          "vx_mean_mps": 0.8317214548587799,
+          "roll_abs_mean_deg": 0.11708596721291542,
+          "roll_ac_rms_deg": 0.1614886373281479,
+          "yaw_abs_drift_deg_s": 0.07010645791888237,
+          "yaw_peak_excursion_deg": 0.6663175523281097,
+          "cross_track_peak_m": 0.020626068115234375,
+          "three_or_more_loaded_fraction": 0.1705000028014183,
+          "stride_pitch_range_deg": 0.7909917235374451,
+          "touchdown_pitch_rate_rms_deg_s": 6.197932958602905,
+          "handoff_front_load_share_rate_s": 13.355715036392212,
+          "mean_com_height_m": 0.26163484156131744,
+          "mean_root_height_m": 0.28241904079914093,
+          "positive_joint_work_j_per_m": 25.874597549438477,
+          "stance_knee_abs_FL_deg": 98.09635162353516,
+          "stance_knee_abs_FR_deg": 98.27894973754883,
+          "stance_knee_abs_HL_deg": 96.36468124389648,
+          "stance_knee_abs_HR_deg": 96.64871597290039
+        },
+        "peak_fz_n": {
+          "FL": 120.8973388671875,
+          "FR": 120.93972396850586,
+          "HL": 105.09749603271484,
+          "HR": 96.3143196105957
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.30019211769104,
+          "pitch_rms_deg": 0.3600849360227585,
+          "tilt_peak_p95_deg": 0.928458034992218,
+          "pitch_rate_rms_deg_s": 6.210237741470337,
+          "vx_mean_mps": 0.9716951251029968,
+          "roll_abs_mean_deg": 0.1085817776620388,
+          "roll_ac_rms_deg": 0.21980638056993484,
+          "yaw_abs_drift_deg_s": 0.04096430353820324,
+          "yaw_peak_excursion_deg": 0.667796790599823,
+          "cross_track_peak_m": 0.017366409301757812,
+          "three_or_more_loaded_fraction": 0.164000004529953,
+          "stride_pitch_range_deg": 1.0008209347724915,
+          "touchdown_pitch_rate_rms_deg_s": 8.095354318618774,
+          "handoff_front_load_share_rate_s": 17.057849645614624,
+          "mean_com_height_m": 0.26057691872119904,
+          "mean_root_height_m": 0.28129521012306213,
+          "positive_joint_work_j_per_m": 28.6127347946167,
+          "stance_knee_abs_FL_deg": 97.40894317626953,
+          "stance_knee_abs_FR_deg": 97.48966598510742,
+          "stance_knee_abs_HL_deg": 95.28358459472656,
+          "stance_knee_abs_HR_deg": 95.61211013793945
+        },
+        "peak_fz_n": {
+          "FL": 130.80282592773438,
+          "FR": 134.16510009765625,
+          "HL": 111.06809997558594,
+          "HR": 103.85529708862305
+        }
+      }
+    },
+    "A_600": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.51556932926178,
+          "pitch_rms_deg": 0.1502457931637764,
+          "tilt_peak_p95_deg": 0.558443158864975,
+          "pitch_rate_rms_deg_s": 2.9272230863571167,
+          "vx_mean_mps": 0.29878656566143036,
+          "roll_abs_mean_deg": 0.16123133152723312,
+          "roll_ac_rms_deg": 0.09567952156066895,
+          "yaw_abs_drift_deg_s": 0.7143325060606003,
+          "yaw_peak_excursion_deg": 3.6033767461776733,
+          "cross_track_peak_m": 0.10935211181640625,
+          "three_or_more_loaded_fraction": 0.153499998152256,
+          "stride_pitch_range_deg": 0.5069500654935837,
+          "touchdown_pitch_rate_rms_deg_s": 3.572288990020752,
+          "handoff_front_load_share_rate_s": 10.195320844650269,
+          "mean_com_height_m": 0.26363280415534973,
+          "mean_root_height_m": 0.2845374792814255,
+          "positive_joint_work_j_per_m": 18.786927223205566,
+          "stance_knee_abs_FL_deg": 99.9986457824707,
+          "stance_knee_abs_FR_deg": 100.60592269897461,
+          "stance_knee_abs_HL_deg": 98.1840705871582,
+          "stance_knee_abs_HR_deg": 98.09021377563477
+        },
+        "peak_fz_n": {
+          "FL": 78.27436828613281,
+          "FR": 78.0163459777832,
+          "HL": 83.01648712158203,
+          "HR": 76.14375686645508
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.08208167552948,
+          "pitch_rms_deg": 0.1753816157579422,
+          "tilt_peak_p95_deg": 0.6438769698143005,
+          "pitch_rate_rms_deg_s": 3.307888150215149,
+          "vx_mean_mps": 0.44283919036388397,
+          "roll_abs_mean_deg": 0.12873900309205055,
+          "roll_ac_rms_deg": 0.096359021961689,
+          "yaw_abs_drift_deg_s": 0.7219870835542679,
+          "yaw_peak_excursion_deg": 3.6405398845672607,
+          "cross_track_peak_m": 0.1737957000732422,
+          "three_or_more_loaded_fraction": 0.17249999940395355,
+          "stride_pitch_range_deg": 0.555196225643158,
+          "touchdown_pitch_rate_rms_deg_s": 4.487821817398071,
+          "handoff_front_load_share_rate_s": 10.317774772644043,
+          "mean_com_height_m": 0.26272277534008026,
+          "mean_root_height_m": 0.28360162675380707,
+          "positive_joint_work_j_per_m": 19.860066413879395,
+          "stance_knee_abs_FL_deg": 99.92411804199219,
+          "stance_knee_abs_FR_deg": 100.37798309326172,
+          "stance_knee_abs_HL_deg": 98.00444412231445,
+          "stance_knee_abs_HR_deg": 97.71918106079102
+        },
+        "peak_fz_n": {
+          "FL": 80.12356185913086,
+          "FR": 83.70088958740234,
+          "HL": 82.5971908569336,
+          "HR": 78.8440055847168
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.9070546627044678,
+          "pitch_rms_deg": 0.18202222883701324,
+          "tilt_peak_p95_deg": 0.6760765612125397,
+          "pitch_rate_rms_deg_s": 3.435521364212036,
+          "vx_mean_mps": 0.5873945653438568,
+          "roll_abs_mean_deg": 0.10218000411987305,
+          "roll_ac_rms_deg": 0.10412979871034622,
+          "yaw_abs_drift_deg_s": 0.06872018799185753,
+          "yaw_peak_excursion_deg": 0.6593571603298187,
+          "cross_track_peak_m": 0.013917922973632812,
+          "three_or_more_loaded_fraction": 0.18200000375509262,
+          "stride_pitch_range_deg": 0.5624828785657883,
+          "touchdown_pitch_rate_rms_deg_s": 4.458657741546631,
+          "handoff_front_load_share_rate_s": 11.314711332321167,
+          "mean_com_height_m": 0.2621108889579773,
+          "mean_root_height_m": 0.2828194499015808,
+          "positive_joint_work_j_per_m": 21.871112823486328,
+          "stance_knee_abs_FL_deg": 99.75032043457031,
+          "stance_knee_abs_FR_deg": 99.80916213989258,
+          "stance_knee_abs_HL_deg": 97.44558715820312,
+          "stance_knee_abs_HR_deg": 97.0115852355957
+        },
+        "peak_fz_n": {
+          "FL": 88.96856307983398,
+          "FR": 86.97305297851562,
+          "HL": 85.35370635986328,
+          "HR": 84.92854690551758
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.134922981262207,
+          "pitch_rms_deg": 0.2192920669913292,
+          "tilt_peak_p95_deg": 0.6779691576957703,
+          "pitch_rate_rms_deg_s": 3.737130641937256,
+          "vx_mean_mps": 0.73191899061203,
+          "roll_abs_mean_deg": 0.10449105873703957,
+          "roll_ac_rms_deg": 0.13780010491609573,
+          "yaw_abs_drift_deg_s": 0.06358280405402184,
+          "yaw_peak_excursion_deg": 0.6876740753650665,
+          "cross_track_peak_m": 0.027355194091796875,
+          "three_or_more_loaded_fraction": 0.18250000476837158,
+          "stride_pitch_range_deg": 0.641891598701477,
+          "touchdown_pitch_rate_rms_deg_s": 4.484668970108032,
+          "handoff_front_load_share_rate_s": 12.32323431968689,
+          "mean_com_height_m": 0.26137755811214447,
+          "mean_root_height_m": 0.2820042371749878,
+          "positive_joint_work_j_per_m": 24.03578758239746,
+          "stance_knee_abs_FL_deg": 99.14469146728516,
+          "stance_knee_abs_FR_deg": 99.1833381652832,
+          "stance_knee_abs_HL_deg": 96.43899917602539,
+          "stance_knee_abs_HR_deg": 96.18573379516602
+        },
+        "peak_fz_n": {
+          "FL": 98.06970977783203,
+          "FR": 97.51894760131836,
+          "HL": 90.9847297668457,
+          "HR": 90.7773551940918
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.2521209716796875,
+          "pitch_rms_deg": 0.2530284523963928,
+          "tilt_peak_p95_deg": 0.7618695795536041,
+          "pitch_rate_rms_deg_s": 4.3191046714782715,
+          "vx_mean_mps": 0.826890379190445,
+          "roll_abs_mean_deg": 0.10849509388208389,
+          "roll_ac_rms_deg": 0.17008955031633377,
+          "yaw_abs_drift_deg_s": 0.06380837596952915,
+          "yaw_peak_excursion_deg": 0.708888441324234,
+          "cross_track_peak_m": 0.030118942260742188,
+          "three_or_more_loaded_fraction": 0.17899999767541885,
+          "stride_pitch_range_deg": 0.7580235451459885,
+          "touchdown_pitch_rate_rms_deg_s": 4.657790184020996,
+          "handoff_front_load_share_rate_s": 13.746325492858887,
+          "mean_com_height_m": 0.26075880229473114,
+          "mean_root_height_m": 0.281359925866127,
+          "positive_joint_work_j_per_m": 25.77200222015381,
+          "stance_knee_abs_FL_deg": 98.76768112182617,
+          "stance_knee_abs_FR_deg": 98.64015579223633,
+          "stance_knee_abs_HL_deg": 95.74781799316406,
+          "stance_knee_abs_HR_deg": 95.51932525634766
+        },
+        "peak_fz_n": {
+          "FL": 110.9748764038086,
+          "FR": 108.0809326171875,
+          "HL": 98.00849151611328,
+          "HR": 95.283447265625
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.155963659286499,
+          "pitch_rms_deg": 0.3368619829416275,
+          "tilt_peak_p95_deg": 0.9930991530418396,
+          "pitch_rate_rms_deg_s": 5.3955605030059814,
+          "vx_mean_mps": 0.9692123234272003,
+          "roll_abs_mean_deg": 0.10062415897846222,
+          "roll_ac_rms_deg": 0.22681163996458054,
+          "yaw_abs_drift_deg_s": 0.05820942670106888,
+          "yaw_peak_excursion_deg": 0.6556482911109924,
+          "cross_track_peak_m": 0.03518104553222656,
+          "three_or_more_loaded_fraction": 0.1719999983906746,
+          "stride_pitch_range_deg": 0.9464929550886154,
+          "touchdown_pitch_rate_rms_deg_s": 5.7196455001831055,
+          "handoff_front_load_share_rate_s": 15.944443464279175,
+          "mean_com_height_m": 0.2597311735153198,
+          "mean_root_height_m": 0.2804024964570999,
+          "positive_joint_work_j_per_m": 28.30368709564209,
+          "stance_knee_abs_FL_deg": 97.98146057128906,
+          "stance_knee_abs_FR_deg": 97.60498046875,
+          "stance_knee_abs_HL_deg": 94.93197631835938,
+          "stance_knee_abs_HR_deg": 94.32246017456055
+        },
+        "peak_fz_n": {
+          "FL": 121.03312301635742,
+          "FR": 119.08626556396484,
+          "HL": 103.4388427734375,
+          "HR": 102.65958786010742
+        }
+      }
+    },
+    "B_600": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.8888732194900513,
+          "pitch_rms_deg": 0.16811846941709518,
+          "tilt_peak_p95_deg": 0.5965484082698822,
+          "pitch_rate_rms_deg_s": 2.8091652393341064,
+          "vx_mean_mps": 0.2974303364753723,
+          "roll_abs_mean_deg": 0.14472778886556625,
+          "roll_ac_rms_deg": 0.1001615822315216,
+          "yaw_abs_drift_deg_s": 1.107504963874817,
+          "yaw_peak_excursion_deg": 5.5999815464019775,
+          "cross_track_peak_m": 0.11712265014648438,
+          "three_or_more_loaded_fraction": 0.153499998152256,
+          "stride_pitch_range_deg": 0.5600165277719498,
+          "touchdown_pitch_rate_rms_deg_s": 4.023182511329651,
+          "handoff_front_load_share_rate_s": 9.498108148574829,
+          "mean_com_height_m": 0.27478833496570587,
+          "mean_root_height_m": 0.29692065715789795,
+          "positive_joint_work_j_per_m": 18.12178897857666,
+          "stance_knee_abs_FL_deg": 95.14164352416992,
+          "stance_knee_abs_FR_deg": 95.9947395324707,
+          "stance_knee_abs_HL_deg": 94.88864517211914,
+          "stance_knee_abs_HR_deg": 95.4029426574707
+        },
+        "peak_fz_n": {
+          "FL": 74.34169006347656,
+          "FR": 80.3240852355957,
+          "HL": 77.81622695922852,
+          "HR": 82.8912124633789
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.681167960166931,
+          "pitch_rms_deg": 0.16549701988697052,
+          "tilt_peak_p95_deg": 0.5947724878787994,
+          "pitch_rate_rms_deg_s": 3.038838028907776,
+          "vx_mean_mps": 0.44380129873752594,
+          "roll_abs_mean_deg": 0.16285287588834763,
+          "roll_ac_rms_deg": 0.09967579320073128,
+          "yaw_abs_drift_deg_s": 1.0251248478889465,
+          "yaw_peak_excursion_deg": 5.172564268112183,
+          "cross_track_peak_m": 0.16308021545410156,
+          "three_or_more_loaded_fraction": 0.16649999469518661,
+          "stride_pitch_range_deg": 0.5356195718050003,
+          "touchdown_pitch_rate_rms_deg_s": 4.766562461853027,
+          "handoff_front_load_share_rate_s": 10.829333543777466,
+          "mean_com_height_m": 0.27442285418510437,
+          "mean_root_height_m": 0.29654064774513245,
+          "positive_joint_work_j_per_m": 19.152202606201172,
+          "stance_knee_abs_FL_deg": 94.67776870727539,
+          "stance_knee_abs_FR_deg": 95.68420028686523,
+          "stance_knee_abs_HL_deg": 94.29190444946289,
+          "stance_knee_abs_HR_deg": 94.98077392578125
+        },
+        "peak_fz_n": {
+          "FL": 81.48697280883789,
+          "FR": 89.12189483642578,
+          "HL": 84.97666549682617,
+          "HR": 85.62154769897461
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.575461387634277,
+          "pitch_rms_deg": 0.18111072480678558,
+          "tilt_peak_p95_deg": 0.5885422825813293,
+          "pitch_rate_rms_deg_s": 3.2015620470046997,
+          "vx_mean_mps": 0.5904743671417236,
+          "roll_abs_mean_deg": 0.1437867432832718,
+          "roll_ac_rms_deg": 0.11668570339679718,
+          "yaw_abs_drift_deg_s": 0.05990499630570412,
+          "yaw_peak_excursion_deg": 0.6309919655323029,
+          "cross_track_peak_m": 0.01911163330078125,
+          "three_or_more_loaded_fraction": 0.1834999993443489,
+          "stride_pitch_range_deg": 0.523242712020874,
+          "touchdown_pitch_rate_rms_deg_s": 4.924108266830444,
+          "handoff_front_load_share_rate_s": 11.21736192703247,
+          "mean_com_height_m": 0.27421343326568604,
+          "mean_root_height_m": 0.2961796373128891,
+          "positive_joint_work_j_per_m": 21.176941871643066,
+          "stance_knee_abs_FL_deg": 94.0434455871582,
+          "stance_knee_abs_FR_deg": 95.14617538452148,
+          "stance_knee_abs_HL_deg": 93.53923416137695,
+          "stance_knee_abs_HR_deg": 94.29157257080078
+        },
+        "peak_fz_n": {
+          "FL": 90.15240859985352,
+          "FR": 98.62647247314453,
+          "HL": 90.38576889038086,
+          "HR": 87.23774337768555
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 5.023583889007568,
+          "pitch_rms_deg": 0.19799918681383133,
+          "tilt_peak_p95_deg": 0.5896402895450592,
+          "pitch_rate_rms_deg_s": 3.25721538066864,
+          "vx_mean_mps": 0.7380317747592926,
+          "roll_abs_mean_deg": 0.1365090012550354,
+          "roll_ac_rms_deg": 0.14777451753616333,
+          "yaw_abs_drift_deg_s": 0.057079924270510674,
+          "yaw_peak_excursion_deg": 0.6936092376708984,
+          "cross_track_peak_m": 0.024827957153320312,
+          "three_or_more_loaded_fraction": 0.1875,
+          "stride_pitch_range_deg": 0.5213789641857147,
+          "touchdown_pitch_rate_rms_deg_s": 4.735918760299683,
+          "handoff_front_load_share_rate_s": 11.908396244049072,
+          "mean_com_height_m": 0.2737305611371994,
+          "mean_root_height_m": 0.2956484705209732,
+          "positive_joint_work_j_per_m": 23.547600746154785,
+          "stance_knee_abs_FL_deg": 93.18777465820312,
+          "stance_knee_abs_FR_deg": 94.38950729370117,
+          "stance_knee_abs_HL_deg": 92.58807373046875,
+          "stance_knee_abs_HR_deg": 93.49208068847656
+        },
+        "peak_fz_n": {
+          "FL": 99.74363708496094,
+          "FR": 108.73169326782227,
+          "HL": 93.53127670288086,
+          "HR": 93.68566513061523
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 5.024924993515015,
+          "pitch_rms_deg": 0.21650519222021103,
+          "tilt_peak_p95_deg": 0.6288091540336609,
+          "pitch_rate_rms_deg_s": 3.6723347902297974,
+          "vx_mean_mps": 0.8356729745864868,
+          "roll_abs_mean_deg": 0.12076888978481293,
+          "roll_ac_rms_deg": 0.1598062962293625,
+          "yaw_abs_drift_deg_s": 0.0575482863932848,
+          "yaw_peak_excursion_deg": 0.6961046457290649,
+          "cross_track_peak_m": 0.02368927001953125,
+          "three_or_more_loaded_fraction": 0.18549999594688416,
+          "stride_pitch_range_deg": 0.590251237154007,
+          "touchdown_pitch_rate_rms_deg_s": 4.7089316844940186,
+          "handoff_front_load_share_rate_s": 12.433874368667603,
+          "mean_com_height_m": 0.2732059806585312,
+          "mean_root_height_m": 0.2951000779867172,
+          "positive_joint_work_j_per_m": 25.398059844970703,
+          "stance_knee_abs_FL_deg": 92.70394134521484,
+          "stance_knee_abs_FR_deg": 93.8349723815918,
+          "stance_knee_abs_HL_deg": 91.57028198242188,
+          "stance_knee_abs_HR_deg": 92.95646286010742
+        },
+        "peak_fz_n": {
+          "FL": 109.14093399047852,
+          "FR": 112.46181869506836,
+          "HL": 99.80265045166016,
+          "HR": 96.00809478759766
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.8361122608184814,
+          "pitch_rms_deg": 0.26785506308078766,
+          "tilt_peak_p95_deg": 0.8346790373325348,
+          "pitch_rate_rms_deg_s": 4.619028329849243,
+          "vx_mean_mps": 0.9805379807949066,
+          "roll_abs_mean_deg": 0.1389743760228157,
+          "roll_ac_rms_deg": 0.21881143003702164,
+          "yaw_abs_drift_deg_s": 0.041471006348729134,
+          "yaw_peak_excursion_deg": 0.6985122263431549,
+          "cross_track_peak_m": 0.029645919799804688,
+          "three_or_more_loaded_fraction": 0.17150000482797623,
+          "stride_pitch_range_deg": 0.7367786318063736,
+          "touchdown_pitch_rate_rms_deg_s": 5.1188623905181885,
+          "handoff_front_load_share_rate_s": 16.76206135749817,
+          "mean_com_height_m": 0.27244076132774353,
+          "mean_root_height_m": 0.2943582385778427,
+          "positive_joint_work_j_per_m": 28.5087251663208,
+          "stance_knee_abs_FL_deg": 91.82438659667969,
+          "stance_knee_abs_FR_deg": 92.87387084960938,
+          "stance_knee_abs_HL_deg": 90.5120849609375,
+          "stance_knee_abs_HR_deg": 91.79685592651367
+        },
+        "peak_fz_n": {
+          "FL": 119.02725982666016,
+          "FR": 129.8973388671875,
+          "HL": 112.64222717285156,
+          "HR": 104.31685638427734
+        }
+      }
+    },
+    "C_600": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.049120306968689,
+          "pitch_rms_deg": 0.12327291816473007,
+          "tilt_peak_p95_deg": 0.4828685224056244,
+          "pitch_rate_rms_deg_s": 2.1834129095077515,
+          "vx_mean_mps": 0.2901623398065567,
+          "roll_abs_mean_deg": 0.16267168521881104,
+          "roll_ac_rms_deg": 0.07848833501338959,
+          "yaw_abs_drift_deg_s": 1.4504719376564026,
+          "yaw_peak_excursion_deg": 7.31083607673645,
+          "cross_track_peak_m": 0.1485309600830078,
+          "three_or_more_loaded_fraction": 0.14800000190734863,
+          "stride_pitch_range_deg": 0.40676238387823105,
+          "touchdown_pitch_rate_rms_deg_s": 2.5117818117141724,
+          "handoff_front_load_share_rate_s": 10.418421506881714,
+          "mean_com_height_m": 0.28911298513412476,
+          "mean_root_height_m": 0.3124813586473465,
+          "positive_joint_work_j_per_m": 18.512648582458496,
+          "stance_knee_abs_FL_deg": 89.69097518920898,
+          "stance_knee_abs_FR_deg": 90.5780258178711,
+          "stance_knee_abs_HL_deg": 89.4583969116211,
+          "stance_knee_abs_HR_deg": 88.84770584106445
+        },
+        "peak_fz_n": {
+          "FL": 81.02036666870117,
+          "FR": 91.15312194824219,
+          "HL": 93.4267578125,
+          "HR": 86.43244934082031
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.224089741706848,
+          "pitch_rms_deg": 0.1430310755968094,
+          "tilt_peak_p95_deg": 0.588939905166626,
+          "pitch_rate_rms_deg_s": 2.674574851989746,
+          "vx_mean_mps": 0.43727773427963257,
+          "roll_abs_mean_deg": 0.16847842931747437,
+          "roll_ac_rms_deg": 0.08887836709618568,
+          "yaw_abs_drift_deg_s": 1.2901129126548767,
+          "yaw_peak_excursion_deg": 6.537900447845459,
+          "cross_track_peak_m": 0.20618438720703125,
+          "three_or_more_loaded_fraction": 0.15799999982118607,
+          "stride_pitch_range_deg": 0.46219823509454727,
+          "touchdown_pitch_rate_rms_deg_s": 3.4824520349502563,
+          "handoff_front_load_share_rate_s": 11.384438037872314,
+          "mean_com_height_m": 0.2890872657299042,
+          "mean_root_height_m": 0.3124181777238846,
+          "positive_joint_work_j_per_m": 18.89494514465332,
+          "stance_knee_abs_FL_deg": 89.14505767822266,
+          "stance_knee_abs_FR_deg": 90.23012161254883,
+          "stance_knee_abs_HL_deg": 88.78166580200195,
+          "stance_knee_abs_HR_deg": 88.10979461669922
+        },
+        "peak_fz_n": {
+          "FL": 84.8093490600586,
+          "FR": 91.93488311767578,
+          "HL": 96.48573303222656,
+          "HR": 87.47996139526367
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.9273202419281006,
+          "pitch_rms_deg": 0.1557905375957489,
+          "tilt_peak_p95_deg": 0.6255637407302856,
+          "pitch_rate_rms_deg_s": 2.9471521377563477,
+          "vx_mean_mps": 0.5855685174465179,
+          "roll_abs_mean_deg": 0.15208856761455536,
+          "roll_ac_rms_deg": 0.10885228589177132,
+          "yaw_abs_drift_deg_s": 0.047034163028001785,
+          "yaw_peak_excursion_deg": 0.5591670572757721,
+          "cross_track_peak_m": 0.03340721130371094,
+          "three_or_more_loaded_fraction": 0.1720000058412552,
+          "stride_pitch_range_deg": 0.4811382368206978,
+          "touchdown_pitch_rate_rms_deg_s": 3.6399680376052856,
+          "handoff_front_load_share_rate_s": 11.963576793670654,
+          "mean_com_height_m": 0.288792222738266,
+          "mean_root_height_m": 0.3120118975639343,
+          "positive_joint_work_j_per_m": 20.388684272766113,
+          "stance_knee_abs_FL_deg": 88.59946823120117,
+          "stance_knee_abs_FR_deg": 89.78545761108398,
+          "stance_knee_abs_HL_deg": 87.88603591918945,
+          "stance_knee_abs_HR_deg": 87.56682586669922
+        },
+        "peak_fz_n": {
+          "FL": 95.82448959350586,
+          "FR": 96.64916610717773,
+          "HL": 99.35376739501953,
+          "HR": 92.58645248413086
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.163250207901001,
+          "pitch_rms_deg": 0.19818367809057236,
+          "tilt_peak_p95_deg": 0.6715134084224701,
+          "pitch_rate_rms_deg_s": 3.360263228416443,
+          "vx_mean_mps": 0.733468621969223,
+          "roll_abs_mean_deg": 0.10490402951836586,
+          "roll_ac_rms_deg": 0.15813922882080078,
+          "yaw_abs_drift_deg_s": 0.05296910181641579,
+          "yaw_peak_excursion_deg": 0.6261058151721954,
+          "cross_track_peak_m": 0.03470802307128906,
+          "three_or_more_loaded_fraction": 0.17949999868869781,
+          "stride_pitch_range_deg": 0.5631474107503891,
+          "touchdown_pitch_rate_rms_deg_s": 3.9376124143600464,
+          "handoff_front_load_share_rate_s": 12.37256669998169,
+          "mean_com_height_m": 0.2881025969982147,
+          "mean_root_height_m": 0.31130450963974,
+          "positive_joint_work_j_per_m": 22.459904670715332,
+          "stance_knee_abs_FL_deg": 87.97115325927734,
+          "stance_knee_abs_FR_deg": 89.10593795776367,
+          "stance_knee_abs_HL_deg": 86.89535140991211,
+          "stance_knee_abs_HR_deg": 86.94915008544922
+        },
+        "peak_fz_n": {
+          "FL": 107.79557800292969,
+          "FR": 104.83118057250977,
+          "HL": 101.11216735839844,
+          "HR": 96.48978805541992
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.1213929653167725,
+          "pitch_rms_deg": 0.22716985642910004,
+          "tilt_peak_p95_deg": 0.7333118617534637,
+          "pitch_rate_rms_deg_s": 3.6243300437927246,
+          "vx_mean_mps": 0.8310554027557373,
+          "roll_abs_mean_deg": 0.08129250630736351,
+          "roll_ac_rms_deg": 0.1812928542494774,
+          "yaw_abs_drift_deg_s": 0.06134459748864174,
+          "yaw_peak_excursion_deg": 0.803001344203949,
+          "cross_track_peak_m": 0.030687332153320312,
+          "three_or_more_loaded_fraction": 0.18050000071525574,
+          "stride_pitch_range_deg": 0.6184636652469635,
+          "touchdown_pitch_rate_rms_deg_s": 4.397887468338013,
+          "handoff_front_load_share_rate_s": 14.17304801940918,
+          "mean_com_height_m": 0.2874264568090439,
+          "mean_root_height_m": 0.31057165563106537,
+          "positive_joint_work_j_per_m": 24.409473419189453,
+          "stance_knee_abs_FL_deg": 87.54767227172852,
+          "stance_knee_abs_FR_deg": 88.57469940185547,
+          "stance_knee_abs_HL_deg": 86.29283142089844,
+          "stance_knee_abs_HR_deg": 86.47513198852539
+        },
+        "peak_fz_n": {
+          "FL": 119.2993278503418,
+          "FR": 113.00994873046875,
+          "HL": 109.31623840332031,
+          "HR": 101.2994155883789
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.073157787322998,
+          "pitch_rms_deg": 0.30503547191619873,
+          "tilt_peak_p95_deg": 0.8940261006355286,
+          "pitch_rate_rms_deg_s": 4.729327440261841,
+          "vx_mean_mps": 0.9779760837554932,
+          "roll_abs_mean_deg": 0.11172429099678993,
+          "roll_ac_rms_deg": 0.23450075089931488,
+          "yaw_abs_drift_deg_s": 0.040765319019556046,
+          "yaw_peak_excursion_deg": 0.7836087346076965,
+          "cross_track_peak_m": 0.024316787719726562,
+          "three_or_more_loaded_fraction": 0.16899999976158142,
+          "stride_pitch_range_deg": 0.7837525606155396,
+          "touchdown_pitch_rate_rms_deg_s": 5.042046308517456,
+          "handoff_front_load_share_rate_s": 16.768120527267456,
+          "mean_com_height_m": 0.28638051450252533,
+          "mean_root_height_m": 0.30953268706798553,
+          "positive_joint_work_j_per_m": 27.41301918029785,
+          "stance_knee_abs_FL_deg": 86.74491882324219,
+          "stance_knee_abs_FR_deg": 87.6834487915039,
+          "stance_knee_abs_HL_deg": 85.1666488647461,
+          "stance_knee_abs_HR_deg": 85.49706649780273
+        },
+        "peak_fz_n": {
+          "FL": 139.18284606933594,
+          "FR": 129.0784683227539,
+          "HL": 115.67575454711914,
+          "HR": 110.08272552490234
+        }
+      }
+    },
+    "A_400": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.4226903915405273,
+          "pitch_rms_deg": 0.14807823300361633,
+          "tilt_peak_p95_deg": 0.6196946203708649,
+          "pitch_rate_rms_deg_s": 2.6007866859436035,
+          "vx_mean_mps": 0.2997617572546005,
+          "roll_abs_mean_deg": 0.14362754672765732,
+          "roll_ac_rms_deg": 0.07323124632239342,
+          "yaw_abs_drift_deg_s": 0.7875458300113678,
+          "yaw_peak_excursion_deg": 3.9337916374206543,
+          "cross_track_peak_m": 0.1349773406982422,
+          "three_or_more_loaded_fraction": 0.15149999409914017,
+          "stride_pitch_range_deg": 0.4548010677099228,
+          "touchdown_pitch_rate_rms_deg_s": 3.3420753479003906,
+          "handoff_front_load_share_rate_s": 10.023409605026245,
+          "mean_com_height_m": 0.26425427198410034,
+          "mean_root_height_m": 0.28528666496276855,
+          "positive_joint_work_j_per_m": 18.516995429992676,
+          "stance_knee_abs_FL_deg": 99.55342483520508,
+          "stance_knee_abs_FR_deg": 100.14760208129883,
+          "stance_knee_abs_HL_deg": 98.97552871704102,
+          "stance_knee_abs_HR_deg": 98.60248947143555
+        },
+        "peak_fz_n": {
+          "FL": 76.37812805175781,
+          "FR": 82.86083984375,
+          "HL": 85.24227905273438,
+          "HR": 83.15242385864258
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.395766019821167,
+          "pitch_rms_deg": 0.16441486030817032,
+          "tilt_peak_p95_deg": 0.6546300053596497,
+          "pitch_rate_rms_deg_s": 2.9216296672821045,
+          "vx_mean_mps": 0.4466898739337921,
+          "roll_abs_mean_deg": 0.12740516662597656,
+          "roll_ac_rms_deg": 0.09338808804750443,
+          "yaw_abs_drift_deg_s": 0.7113160789012909,
+          "yaw_peak_excursion_deg": 3.5584887266159058,
+          "cross_track_peak_m": 0.1438312530517578,
+          "three_or_more_loaded_fraction": 0.16849999874830246,
+          "stride_pitch_range_deg": 0.5084614455699921,
+          "touchdown_pitch_rate_rms_deg_s": 3.999933362007141,
+          "handoff_front_load_share_rate_s": 10.98062801361084,
+          "mean_com_height_m": 0.26318153738975525,
+          "mean_root_height_m": 0.28424355387687683,
+          "positive_joint_work_j_per_m": 19.49833106994629,
+          "stance_knee_abs_FL_deg": 99.5398063659668,
+          "stance_knee_abs_FR_deg": 99.92317199707031,
+          "stance_knee_abs_HL_deg": 98.66288375854492,
+          "stance_knee_abs_HR_deg": 98.28140258789062
+        },
+        "peak_fz_n": {
+          "FL": 83.8940315246582,
+          "FR": 88.02745819091797,
+          "HL": 90.6086196899414,
+          "HR": 88.04201889038086
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.281118392944336,
+          "pitch_rms_deg": 0.17676257342100143,
+          "tilt_peak_p95_deg": 0.6593551933765411,
+          "pitch_rate_rms_deg_s": 3.3384504318237305,
+          "vx_mean_mps": 0.5928744375705719,
+          "roll_abs_mean_deg": 0.12158707901835442,
+          "roll_ac_rms_deg": 0.12909215688705444,
+          "yaw_abs_drift_deg_s": 0.04529362916946411,
+          "yaw_peak_excursion_deg": 0.4767870455980301,
+          "cross_track_peak_m": 0.023572921752929688,
+          "three_or_more_loaded_fraction": 0.18200000375509262,
+          "stride_pitch_range_deg": 0.534642294049263,
+          "touchdown_pitch_rate_rms_deg_s": 4.265158414840698,
+          "handoff_front_load_share_rate_s": 11.47354006767273,
+          "mean_com_height_m": 0.2624351382255554,
+          "mean_root_height_m": 0.28328603506088257,
+          "positive_joint_work_j_per_m": 21.581684112548828,
+          "stance_knee_abs_FL_deg": 99.27033996582031,
+          "stance_knee_abs_FR_deg": 99.38429260253906,
+          "stance_knee_abs_HL_deg": 98.1640853881836,
+          "stance_knee_abs_HR_deg": 97.73629760742188
+        },
+        "peak_fz_n": {
+          "FL": 90.28459930419922,
+          "FR": 95.27974319458008,
+          "HL": 94.35114288330078,
+          "HR": 92.18873596191406
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.588842391967773,
+          "pitch_rms_deg": 0.20695380121469498,
+          "tilt_peak_p95_deg": 0.7166887819766998,
+          "pitch_rate_rms_deg_s": 3.585280656814575,
+          "vx_mean_mps": 0.7394976019859314,
+          "roll_abs_mean_deg": 0.12602723017334938,
+          "roll_ac_rms_deg": 0.16942839324474335,
+          "yaw_abs_drift_deg_s": 0.04660962522029877,
+          "yaw_peak_excursion_deg": 0.5914159119129181,
+          "cross_track_peak_m": 0.018741607666015625,
+          "three_or_more_loaded_fraction": 0.1875,
+          "stride_pitch_range_deg": 0.6057868450880051,
+          "touchdown_pitch_rate_rms_deg_s": 4.505984306335449,
+          "handoff_front_load_share_rate_s": 12.056898355484009,
+          "mean_com_height_m": 0.26148471236228943,
+          "mean_root_height_m": 0.2821117639541626,
+          "positive_joint_work_j_per_m": 23.965651512145996,
+          "stance_knee_abs_FL_deg": 98.67525863647461,
+          "stance_knee_abs_FR_deg": 98.82059097290039,
+          "stance_knee_abs_HL_deg": 97.34159851074219,
+          "stance_knee_abs_HR_deg": 97.01023864746094
+        },
+        "peak_fz_n": {
+          "FL": 101.85867309570312,
+          "FR": 106.57383346557617,
+          "HL": 97.0102767944336,
+          "HR": 95.92832946777344
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.490896940231323,
+          "pitch_rms_deg": 0.25240932404994965,
+          "tilt_peak_p95_deg": 0.7228889465332031,
+          "pitch_rate_rms_deg_s": 3.876713752746582,
+          "vx_mean_mps": 0.8343845903873444,
+          "roll_abs_mean_deg": 0.11841097101569176,
+          "roll_ac_rms_deg": 0.18662641197443008,
+          "yaw_abs_drift_deg_s": 0.058066071942448616,
+          "yaw_peak_excursion_deg": 0.6175311803817749,
+          "cross_track_peak_m": 0.019369125366210938,
+          "three_or_more_loaded_fraction": 0.18050000071525574,
+          "stride_pitch_range_deg": 0.6870514899492264,
+          "touchdown_pitch_rate_rms_deg_s": 5.58500862121582,
+          "handoff_front_load_share_rate_s": 12.230550289154053,
+          "mean_com_height_m": 0.26065313816070557,
+          "mean_root_height_m": 0.2812112271785736,
+          "positive_joint_work_j_per_m": 25.765275955200195,
+          "stance_knee_abs_FL_deg": 98.28749084472656,
+          "stance_knee_abs_FR_deg": 98.30143356323242,
+          "stance_knee_abs_HL_deg": 96.4310188293457,
+          "stance_knee_abs_HR_deg": 96.41186141967773
+        },
+        "peak_fz_n": {
+          "FL": 106.90217208862305,
+          "FR": 112.60730361938477,
+          "HL": 101.52017211914062,
+          "HR": 98.13761138916016
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.394471645355225,
+          "pitch_rms_deg": 0.3010697662830353,
+          "tilt_peak_p95_deg": 1.0129131376743317,
+          "pitch_rate_rms_deg_s": 4.887456893920898,
+          "vx_mean_mps": 0.9785954356193542,
+          "roll_abs_mean_deg": 0.16815151274204254,
+          "roll_ac_rms_deg": 0.22828790545463562,
+          "yaw_abs_drift_deg_s": 0.048951297998428345,
+          "yaw_peak_excursion_deg": 0.6709457039833069,
+          "cross_track_peak_m": 0.03200721740722656,
+          "three_or_more_loaded_fraction": 0.1719999983906746,
+          "stride_pitch_range_deg": 0.8409056514501572,
+          "touchdown_pitch_rate_rms_deg_s": 5.880288362503052,
+          "handoff_front_load_share_rate_s": 16.385595321655273,
+          "mean_com_height_m": 0.25933246314525604,
+          "mean_root_height_m": 0.2799839824438095,
+          "positive_joint_work_j_per_m": 28.670650482177734,
+          "stance_knee_abs_FL_deg": 97.55023956298828,
+          "stance_knee_abs_FR_deg": 97.31792068481445,
+          "stance_knee_abs_HL_deg": 95.46001434326172,
+          "stance_knee_abs_HR_deg": 95.48999786376953
+        },
+        "peak_fz_n": {
+          "FL": 121.02287292480469,
+          "FR": 124.31277084350586,
+          "HL": 104.07972717285156,
+          "HR": 108.09741973876953
+        }
+      }
+    },
+    "B_400": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.866312861442566,
+          "pitch_rms_deg": 0.15468862652778625,
+          "tilt_peak_p95_deg": 0.5609114468097687,
+          "pitch_rate_rms_deg_s": 2.9063069820404053,
+          "vx_mean_mps": 0.29225341975688934,
+          "roll_abs_mean_deg": 0.23027391731739044,
+          "roll_ac_rms_deg": 0.1170111820101738,
+          "yaw_abs_drift_deg_s": 0.8176417052745819,
+          "yaw_peak_excursion_deg": 4.084641098976135,
+          "cross_track_peak_m": 0.12241554260253906,
+          "three_or_more_loaded_fraction": 0.14750000089406967,
+          "stride_pitch_range_deg": 0.5387250334024429,
+          "touchdown_pitch_rate_rms_deg_s": 3.0843697786331177,
+          "handoff_front_load_share_rate_s": 10.088125705718994,
+          "mean_com_height_m": 0.27554385364055634,
+          "mean_root_height_m": 0.29761146008968353,
+          "positive_joint_work_j_per_m": 18.594987869262695,
+          "stance_knee_abs_FL_deg": 94.80896377563477,
+          "stance_knee_abs_FR_deg": 96.3647689819336,
+          "stance_knee_abs_HL_deg": 94.6236572265625,
+          "stance_knee_abs_HR_deg": 95.2537956237793
+        },
+        "peak_fz_n": {
+          "FL": 78.79143524169922,
+          "FR": 94.61219787597656,
+          "HL": 86.74044036865234,
+          "HR": 81.38896942138672
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.9802322387695312,
+          "pitch_rms_deg": 0.18511613458395004,
+          "tilt_peak_p95_deg": 0.6312263309955597,
+          "pitch_rate_rms_deg_s": 3.2965770959854126,
+          "vx_mean_mps": 0.43839678168296814,
+          "roll_abs_mean_deg": 0.1981164589524269,
+          "roll_ac_rms_deg": 0.10912373661994934,
+          "yaw_abs_drift_deg_s": 0.8151232600212097,
+          "yaw_peak_excursion_deg": 4.072831869125366,
+          "cross_track_peak_m": 0.15828704833984375,
+          "three_or_more_loaded_fraction": 0.15600000321865082,
+          "stride_pitch_range_deg": 0.6132455319166183,
+          "touchdown_pitch_rate_rms_deg_s": 4.486798286437988,
+          "handoff_front_load_share_rate_s": 11.000626802444458,
+          "mean_com_height_m": 0.27497388422489166,
+          "mean_root_height_m": 0.2970663905143738,
+          "positive_joint_work_j_per_m": 19.2442626953125,
+          "stance_knee_abs_FL_deg": 94.59521484375,
+          "stance_knee_abs_FR_deg": 96.0411376953125,
+          "stance_knee_abs_HL_deg": 94.32593154907227,
+          "stance_knee_abs_HR_deg": 94.71586990356445
+        },
+        "peak_fz_n": {
+          "FL": 85.02601623535156,
+          "FR": 91.92148208618164,
+          "HL": 91.8481674194336,
+          "HR": 87.12907028198242
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.6149919033050537,
+          "pitch_rms_deg": 0.20563552528619766,
+          "tilt_peak_p95_deg": 0.6442731618881226,
+          "pitch_rate_rms_deg_s": 3.471190929412842,
+          "vx_mean_mps": 0.5853471457958221,
+          "roll_abs_mean_deg": 0.15682105720043182,
+          "roll_ac_rms_deg": 0.10736482217907906,
+          "yaw_abs_drift_deg_s": 0.0570853017270565,
+          "yaw_peak_excursion_deg": 0.6325818598270416,
+          "cross_track_peak_m": 0.017202377319335938,
+          "three_or_more_loaded_fraction": 0.1655000001192093,
+          "stride_pitch_range_deg": 0.6754068434238434,
+          "touchdown_pitch_rate_rms_deg_s": 4.890120029449463,
+          "handoff_front_load_share_rate_s": 11.976878643035889,
+          "mean_com_height_m": 0.2744115740060806,
+          "mean_root_height_m": 0.29653409123420715,
+          "positive_joint_work_j_per_m": 21.112213134765625,
+          "stance_knee_abs_FL_deg": 94.2875747680664,
+          "stance_knee_abs_FR_deg": 95.51751708984375,
+          "stance_knee_abs_HL_deg": 93.69850540161133,
+          "stance_knee_abs_HR_deg": 94.08663558959961
+        },
+        "peak_fz_n": {
+          "FL": 87.92632293701172,
+          "FR": 100.35593795776367,
+          "HL": 96.64251327514648,
+          "HR": 87.6623764038086
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.9402246475219727,
+          "pitch_rms_deg": 0.23613779246807098,
+          "tilt_peak_p95_deg": 0.6838631331920624,
+          "pitch_rate_rms_deg_s": 3.817219376564026,
+          "vx_mean_mps": 0.7310053706169128,
+          "roll_abs_mean_deg": 0.13565675169229507,
+          "roll_ac_rms_deg": 0.1402062177658081,
+          "yaw_abs_drift_deg_s": 0.06173443980515003,
+          "yaw_peak_excursion_deg": 0.6287322044372559,
+          "cross_track_peak_m": 0.017469406127929688,
+          "three_or_more_loaded_fraction": 0.1705000028014183,
+          "stride_pitch_range_deg": 0.6829535216093063,
+          "touchdown_pitch_rate_rms_deg_s": 5.268064260482788,
+          "handoff_front_load_share_rate_s": 13.064005851745605,
+          "mean_com_height_m": 0.2737857699394226,
+          "mean_root_height_m": 0.2958468794822693,
+          "positive_joint_work_j_per_m": 23.425442695617676,
+          "stance_knee_abs_FL_deg": 93.8144760131836,
+          "stance_knee_abs_FR_deg": 94.84876251220703,
+          "stance_knee_abs_HL_deg": 92.81310272216797,
+          "stance_knee_abs_HR_deg": 93.35670852661133
+        },
+        "peak_fz_n": {
+          "FL": 99.49476623535156,
+          "FR": 104.13968658447266,
+          "HL": 101.06150817871094,
+          "HR": 95.20014572143555
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.8630515336990356,
+          "pitch_rms_deg": 0.22678431123495102,
+          "tilt_peak_p95_deg": 0.6925273835659027,
+          "pitch_rate_rms_deg_s": 4.124769806861877,
+          "vx_mean_mps": 0.8270082175731659,
+          "roll_abs_mean_deg": 0.14270967990159988,
+          "roll_ac_rms_deg": 0.1631224900484085,
+          "yaw_abs_drift_deg_s": 0.05701033025979996,
+          "yaw_peak_excursion_deg": 0.6471617221832275,
+          "cross_track_peak_m": 0.021692276000976562,
+          "three_or_more_loaded_fraction": 0.16350000351667404,
+          "stride_pitch_range_deg": 0.6434774547815323,
+          "touchdown_pitch_rate_rms_deg_s": 5.755707502365112,
+          "handoff_front_load_share_rate_s": 13.104735136032104,
+          "mean_com_height_m": 0.2730894088745117,
+          "mean_root_height_m": 0.29510098695755005,
+          "positive_joint_work_j_per_m": 25.18254280090332,
+          "stance_knee_abs_FL_deg": 93.40777969360352,
+          "stance_knee_abs_FR_deg": 94.26557922363281,
+          "stance_knee_abs_HL_deg": 92.17887496948242,
+          "stance_knee_abs_HR_deg": 92.7774658203125
+        },
+        "peak_fz_n": {
+          "FL": 107.18460845947266,
+          "FR": 110.7104263305664,
+          "HL": 105.45479965209961,
+          "HR": 97.81827163696289
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.795936703681946,
+          "pitch_rms_deg": 0.29356610774993896,
+          "tilt_peak_p95_deg": 0.7437183856964111,
+          "pitch_rate_rms_deg_s": 5.051814079284668,
+          "vx_mean_mps": 0.9694928526878357,
+          "roll_abs_mean_deg": 0.12948044389486313,
+          "roll_ac_rms_deg": 0.21198797225952148,
+          "yaw_abs_drift_deg_s": 0.0437366608530283,
+          "yaw_peak_excursion_deg": 0.6398402750492096,
+          "cross_track_peak_m": 0.023332595825195312,
+          "three_or_more_loaded_fraction": 0.164000004529953,
+          "stride_pitch_range_deg": 0.8244378566741943,
+          "touchdown_pitch_rate_rms_deg_s": 6.624955892562866,
+          "handoff_front_load_share_rate_s": 16.88073420524597,
+          "mean_com_height_m": 0.27194711565971375,
+          "mean_root_height_m": 0.2939662039279938,
+          "positive_joint_work_j_per_m": 27.94488525390625,
+          "stance_knee_abs_FL_deg": 92.78657531738281,
+          "stance_knee_abs_FR_deg": 93.41643905639648,
+          "stance_knee_abs_HL_deg": 91.11030960083008,
+          "stance_knee_abs_HR_deg": 91.87195205688477
+        },
+        "peak_fz_n": {
+          "FL": 121.34379577636719,
+          "FR": 120.98809051513672,
+          "HL": 111.21493148803711,
+          "HR": 103.87571716308594
+        }
+      }
+    },
+    "C_400": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.1352341175079346,
+          "pitch_rms_deg": 0.13107295334339142,
+          "tilt_peak_p95_deg": 0.665581464767456,
+          "pitch_rate_rms_deg_s": 2.2378182411193848,
+          "vx_mean_mps": 0.2943312078714371,
+          "roll_abs_mean_deg": 0.19587426632642746,
+          "roll_ac_rms_deg": 0.08318766951560974,
+          "yaw_abs_drift_deg_s": 1.287775993347168,
+          "yaw_peak_excursion_deg": 6.439793109893799,
+          "cross_track_peak_m": 0.12449836730957031,
+          "three_or_more_loaded_fraction": 0.1485000029206276,
+          "stride_pitch_range_deg": 0.4099428802728653,
+          "touchdown_pitch_rate_rms_deg_s": 2.576693892478943,
+          "handoff_front_load_share_rate_s": 11.053489446640015,
+          "mean_com_height_m": 0.2867799550294876,
+          "mean_root_height_m": 0.309857577085495,
+          "positive_joint_work_j_per_m": 18.560375213623047,
+          "stance_knee_abs_FL_deg": 90.66223526000977,
+          "stance_knee_abs_FR_deg": 91.823974609375,
+          "stance_knee_abs_HL_deg": 90.03262329101562,
+          "stance_knee_abs_HR_deg": 90.05721282958984
+        },
+        "peak_fz_n": {
+          "FL": 86.77630996704102,
+          "FR": 97.43938827514648,
+          "HL": 93.10873031616211,
+          "HR": 88.10973739624023
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.2318085432052612,
+          "pitch_rms_deg": 0.14374368637800217,
+          "tilt_peak_p95_deg": 0.6922098994255066,
+          "pitch_rate_rms_deg_s": 2.5566495656967163,
+          "vx_mean_mps": 0.4417767822742462,
+          "roll_abs_mean_deg": 0.18935173749923706,
+          "roll_ac_rms_deg": 0.09349304065108299,
+          "yaw_abs_drift_deg_s": 1.1361404657363892,
+          "yaw_peak_excursion_deg": 5.6750218868255615,
+          "cross_track_peak_m": 0.18152809143066406,
+          "three_or_more_loaded_fraction": 0.159000001847744,
+          "stride_pitch_range_deg": 0.4201955944299698,
+          "touchdown_pitch_rate_rms_deg_s": 3.004051685333252,
+          "handoff_front_load_share_rate_s": 11.707249641418457,
+          "mean_com_height_m": 0.28703923523426056,
+          "mean_root_height_m": 0.3101301044225693,
+          "positive_joint_work_j_per_m": 18.885820388793945,
+          "stance_knee_abs_FL_deg": 89.98271179199219,
+          "stance_knee_abs_FR_deg": 91.24885177612305,
+          "stance_knee_abs_HL_deg": 89.22937774658203,
+          "stance_knee_abs_HR_deg": 89.23066711425781
+        },
+        "peak_fz_n": {
+          "FL": 89.02754974365234,
+          "FR": 101.68357467651367,
+          "HL": 97.0405044555664,
+          "HR": 89.10951232910156
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.644883632659912,
+          "pitch_rms_deg": 0.17350498586893082,
+          "tilt_peak_p95_deg": 0.6756214201450348,
+          "pitch_rate_rms_deg_s": 2.833980441093445,
+          "vx_mean_mps": 0.5915401577949524,
+          "roll_abs_mean_deg": 0.16335340589284897,
+          "roll_ac_rms_deg": 0.12479676678776741,
+          "yaw_abs_drift_deg_s": 0.0433756522834301,
+          "yaw_peak_excursion_deg": 0.5595165491104126,
+          "cross_track_peak_m": 0.020605087280273438,
+          "three_or_more_loaded_fraction": 0.1679999977350235,
+          "stride_pitch_range_deg": 0.47751016169786453,
+          "touchdown_pitch_rate_rms_deg_s": 3.5259599685668945,
+          "handoff_front_load_share_rate_s": 12.102329969406128,
+          "mean_com_height_m": 0.2875012159347534,
+          "mean_root_height_m": 0.310562863945961,
+          "positive_joint_work_j_per_m": 20.22012424468994,
+          "stance_knee_abs_FL_deg": 89.16647720336914,
+          "stance_knee_abs_FR_deg": 90.52094650268555,
+          "stance_knee_abs_HL_deg": 88.2191390991211,
+          "stance_knee_abs_HR_deg": 88.26988220214844
+        },
+        "peak_fz_n": {
+          "FL": 99.0087890625,
+          "FR": 104.56952285766602,
+          "HL": 100.62879180908203,
+          "HR": 89.1673698425293
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.694012761116028,
+          "pitch_rms_deg": 0.19115561991930008,
+          "tilt_peak_p95_deg": 0.6417934596538544,
+          "pitch_rate_rms_deg_s": 3.0860605239868164,
+          "vx_mean_mps": 0.7376055419445038,
+          "roll_abs_mean_deg": 0.155980683863163,
+          "roll_ac_rms_deg": 0.12922024726867676,
+          "yaw_abs_drift_deg_s": 0.043653253465890884,
+          "yaw_peak_excursion_deg": 0.6069216132164001,
+          "cross_track_peak_m": 0.01969146728515625,
+          "three_or_more_loaded_fraction": 0.17000000178813934,
+          "stride_pitch_range_deg": 0.5506162792444229,
+          "touchdown_pitch_rate_rms_deg_s": 3.8025883436203003,
+          "handoff_front_load_share_rate_s": 12.898574113845825,
+          "mean_com_height_m": 0.2876366078853607,
+          "mean_root_height_m": 0.3107638657093048,
+          "positive_joint_work_j_per_m": 22.30410099029541,
+          "stance_knee_abs_FL_deg": 88.18172454833984,
+          "stance_knee_abs_FR_deg": 89.44758987426758,
+          "stance_knee_abs_HL_deg": 87.06773376464844,
+          "stance_knee_abs_HR_deg": 87.17564392089844
+        },
+        "peak_fz_n": {
+          "FL": 106.62401580810547,
+          "FR": 112.25717163085938,
+          "HL": 102.67119216918945,
+          "HR": 92.78811645507812
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.568395972251892,
+          "pitch_rms_deg": 0.20286397635936737,
+          "tilt_peak_p95_deg": 0.7189866602420807,
+          "pitch_rate_rms_deg_s": 3.5490466356277466,
+          "vx_mean_mps": 0.8345945179462433,
+          "roll_abs_mean_deg": 0.1459692269563675,
+          "roll_ac_rms_deg": 0.14584659785032272,
+          "yaw_abs_drift_deg_s": 0.06477683596313,
+          "yaw_peak_excursion_deg": 0.580293595790863,
+          "cross_track_peak_m": 0.01927947998046875,
+          "three_or_more_loaded_fraction": 0.16899999976158142,
+          "stride_pitch_range_deg": 0.6202032119035721,
+          "touchdown_pitch_rate_rms_deg_s": 3.8824055194854736,
+          "handoff_front_load_share_rate_s": 13.946803092956543,
+          "mean_com_height_m": 0.28760604560375214,
+          "mean_root_height_m": 0.31086473166942596,
+          "positive_joint_work_j_per_m": 23.84012794494629,
+          "stance_knee_abs_FL_deg": 87.48588180541992,
+          "stance_knee_abs_FR_deg": 88.63006973266602,
+          "stance_knee_abs_HL_deg": 86.25202560424805,
+          "stance_knee_abs_HR_deg": 86.39054870605469
+        },
+        "peak_fz_n": {
+          "FL": 116.04964065551758,
+          "FR": 121.67627716064453,
+          "HL": 108.17679214477539,
+          "HR": 92.17747497558594
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.6268532276153564,
+          "pitch_rms_deg": 0.3094986826181412,
+          "tilt_peak_p95_deg": 0.9701540172100067,
+          "pitch_rate_rms_deg_s": 5.087708950042725,
+          "vx_mean_mps": 0.9777626693248749,
+          "roll_abs_mean_deg": 0.23618291318416595,
+          "roll_ac_rms_deg": 0.22332091629505157,
+          "yaw_abs_drift_deg_s": 0.06394882872700691,
+          "yaw_peak_excursion_deg": 0.7586668729782104,
+          "cross_track_peak_m": 0.026964187622070312,
+          "three_or_more_loaded_fraction": 0.1510000005364418,
+          "stride_pitch_range_deg": 0.8916573524475098,
+          "touchdown_pitch_rate_rms_deg_s": 5.236731767654419,
+          "handoff_front_load_share_rate_s": 18.020700454711914,
+          "mean_com_height_m": 0.28786735236644745,
+          "mean_root_height_m": 0.31103555858135223,
+          "positive_joint_work_j_per_m": 26.54568576812744,
+          "stance_knee_abs_FL_deg": 86.39424514770508,
+          "stance_knee_abs_FR_deg": 87.35572814941406,
+          "stance_knee_abs_HL_deg": 84.77093124389648,
+          "stance_knee_abs_HR_deg": 84.8635482788086
+        },
+        "peak_fz_n": {
+          "FL": 126.47100830078125,
+          "FR": 131.67630767822266,
+          "HL": 115.8913345336914,
+          "HR": 101.43109893798828
+        }
+      }
+    },
+    "A_200": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.6473253965377808,
+          "pitch_rms_deg": 0.18243654072284698,
+          "tilt_peak_p95_deg": 0.6892827451229095,
+          "pitch_rate_rms_deg_s": 2.684412121772766,
+          "vx_mean_mps": 0.3014673888683319,
+          "roll_abs_mean_deg": 0.13985474780201912,
+          "roll_ac_rms_deg": 0.10697738081216812,
+          "yaw_abs_drift_deg_s": 0.9965172111988068,
+          "yaw_peak_excursion_deg": 4.977603435516357,
+          "cross_track_peak_m": 0.14624404907226562,
+          "three_or_more_loaded_fraction": 0.1524999961256981,
+          "stride_pitch_range_deg": 0.5524690747261047,
+          "touchdown_pitch_rate_rms_deg_s": 3.335705280303955,
+          "handoff_front_load_share_rate_s": 10.349998235702515,
+          "mean_com_height_m": 0.26260438561439514,
+          "mean_root_height_m": 0.28353752195835114,
+          "positive_joint_work_j_per_m": 19.17656135559082,
+          "stance_knee_abs_FL_deg": 100.72062683105469,
+          "stance_knee_abs_FR_deg": 100.82628631591797,
+          "stance_knee_abs_HL_deg": 99.86585235595703,
+          "stance_knee_abs_HR_deg": 99.23702239990234
+        },
+        "peak_fz_n": {
+          "FL": 88.64875030517578,
+          "FR": 89.75989151000977,
+          "HL": 83.26233673095703,
+          "HR": 81.4455795288086
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.3722668886184692,
+          "pitch_rms_deg": 0.1831388771533966,
+          "tilt_peak_p95_deg": 0.6936503946781158,
+          "pitch_rate_rms_deg_s": 2.9479658603668213,
+          "vx_mean_mps": 0.44825710356235504,
+          "roll_abs_mean_deg": 0.10286105796694756,
+          "roll_ac_rms_deg": 0.09538154304027557,
+          "yaw_abs_drift_deg_s": 1.0619048476219177,
+          "yaw_peak_excursion_deg": 5.3042151927948,
+          "cross_track_peak_m": 0.19556236267089844,
+          "three_or_more_loaded_fraction": 0.16450000554323196,
+          "stride_pitch_range_deg": 0.5312403440475464,
+          "touchdown_pitch_rate_rms_deg_s": 3.9498190879821777,
+          "handoff_front_load_share_rate_s": 10.992574453353882,
+          "mean_com_height_m": 0.26196956634521484,
+          "mean_root_height_m": 0.2829297184944153,
+          "positive_joint_work_j_per_m": 19.91032886505127,
+          "stance_knee_abs_FL_deg": 100.49611282348633,
+          "stance_knee_abs_FR_deg": 100.4572982788086,
+          "stance_knee_abs_HL_deg": 99.39706802368164,
+          "stance_knee_abs_HR_deg": 98.74836730957031
+        },
+        "peak_fz_n": {
+          "FL": 91.71744537353516,
+          "FR": 90.57674026489258,
+          "HL": 87.9366455078125,
+          "HR": 87.36035919189453
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.9570629596710205,
+          "pitch_rms_deg": 0.20099834352731705,
+          "tilt_peak_p95_deg": 0.7053065598011017,
+          "pitch_rate_rms_deg_s": 3.3195583820343018,
+          "vx_mean_mps": 0.5940196812152863,
+          "roll_abs_mean_deg": 0.1345602348446846,
+          "roll_ac_rms_deg": 0.09643543139100075,
+          "yaw_abs_drift_deg_s": 0.05417122319340706,
+          "yaw_peak_excursion_deg": 0.589407205581665,
+          "cross_track_peak_m": 0.015985488891601562,
+          "three_or_more_loaded_fraction": 0.17549999803304672,
+          "stride_pitch_range_deg": 0.5972802340984344,
+          "touchdown_pitch_rate_rms_deg_s": 4.143195152282715,
+          "handoff_front_load_share_rate_s": 12.052373886108398,
+          "mean_com_height_m": 0.26162564754486084,
+          "mean_root_height_m": 0.28249122202396393,
+          "positive_joint_work_j_per_m": 21.9085750579834,
+          "stance_knee_abs_FL_deg": 100.00444030761719,
+          "stance_knee_abs_FR_deg": 99.87715911865234,
+          "stance_knee_abs_HL_deg": 98.79405975341797,
+          "stance_knee_abs_HR_deg": 98.1037712097168
+        },
+        "peak_fz_n": {
+          "FL": 99.24409103393555,
+          "FR": 100.99529647827148,
+          "HL": 91.51991653442383,
+          "HR": 91.48246002197266
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.311338186264038,
+          "pitch_rms_deg": 0.2399776354432106,
+          "tilt_peak_p95_deg": 0.7396937310695648,
+          "pitch_rate_rms_deg_s": 3.725627899169922,
+          "vx_mean_mps": 0.7387375235557556,
+          "roll_abs_mean_deg": 0.14363913983106613,
+          "roll_ac_rms_deg": 0.12577496096491814,
+          "yaw_abs_drift_deg_s": 0.05727544613182545,
+          "yaw_peak_excursion_deg": 0.5979520678520203,
+          "cross_track_peak_m": 0.01766204833984375,
+          "three_or_more_loaded_fraction": 0.18249999731779099,
+          "stride_pitch_range_deg": 0.6466871201992035,
+          "touchdown_pitch_rate_rms_deg_s": 4.676408290863037,
+          "handoff_front_load_share_rate_s": 12.869482517242432,
+          "mean_com_height_m": 0.260978028178215,
+          "mean_root_height_m": 0.2817479372024536,
+          "positive_joint_work_j_per_m": 24.307337760925293,
+          "stance_knee_abs_FL_deg": 99.25033187866211,
+          "stance_knee_abs_FR_deg": 99.12886428833008,
+          "stance_knee_abs_HL_deg": 97.7499771118164,
+          "stance_knee_abs_HR_deg": 97.37092590332031
+        },
+        "peak_fz_n": {
+          "FL": 108.14506530761719,
+          "FR": 111.33067321777344,
+          "HL": 95.67036056518555,
+          "HR": 91.20087432861328
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.479095458984375,
+          "pitch_rms_deg": 0.25786979496479034,
+          "tilt_peak_p95_deg": 0.773482084274292,
+          "pitch_rate_rms_deg_s": 4.397855520248413,
+          "vx_mean_mps": 0.8344784379005432,
+          "roll_abs_mean_deg": 0.14487575739622116,
+          "roll_ac_rms_deg": 0.1684812679886818,
+          "yaw_abs_drift_deg_s": 0.040189988911151886,
+          "yaw_peak_excursion_deg": 0.643131285905838,
+          "cross_track_peak_m": 0.014278411865234375,
+          "three_or_more_loaded_fraction": 0.17350000143051147,
+          "stride_pitch_range_deg": 0.7318119704723358,
+          "touchdown_pitch_rate_rms_deg_s": 5.3642237186431885,
+          "handoff_front_load_share_rate_s": 13.571860313415527,
+          "mean_com_height_m": 0.2604065090417862,
+          "mean_root_height_m": 0.2810361981391907,
+          "positive_joint_work_j_per_m": 26.09329605102539,
+          "stance_knee_abs_FL_deg": 98.8010368347168,
+          "stance_knee_abs_FR_deg": 98.5544204711914,
+          "stance_knee_abs_HL_deg": 96.99902725219727,
+          "stance_knee_abs_HR_deg": 96.75544738769531
+        },
+        "peak_fz_n": {
+          "FL": 115.72614288330078,
+          "FR": 119.28590393066406,
+          "HL": 103.70954132080078,
+          "HR": 97.38522720336914
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 4.858121395111084,
+          "pitch_rms_deg": 0.32663898169994354,
+          "tilt_peak_p95_deg": 0.9297446012496948,
+          "pitch_rate_rms_deg_s": 5.379492998123169,
+          "vx_mean_mps": 0.9765332043170929,
+          "roll_abs_mean_deg": 0.1461884081363678,
+          "roll_ac_rms_deg": 0.22057617455720901,
+          "yaw_abs_drift_deg_s": 0.05305354483425617,
+          "yaw_peak_excursion_deg": 0.6554585695266724,
+          "cross_track_peak_m": 0.018438339233398438,
+          "three_or_more_loaded_fraction": 0.1680000051856041,
+          "stride_pitch_range_deg": 0.9476361870765686,
+          "touchdown_pitch_rate_rms_deg_s": 6.934081792831421,
+          "handoff_front_load_share_rate_s": 16.269848585128784,
+          "mean_com_height_m": 0.2593582719564438,
+          "mean_root_height_m": 0.2800838053226471,
+          "positive_joint_work_j_per_m": 28.866942405700684,
+          "stance_knee_abs_FL_deg": 97.96541213989258,
+          "stance_knee_abs_FR_deg": 97.58654403686523,
+          "stance_knee_abs_HL_deg": 95.7739028930664,
+          "stance_knee_abs_HR_deg": 95.79825592041016
+        },
+        "peak_fz_n": {
+          "FL": 125.23471450805664,
+          "FR": 127.64961624145508,
+          "HL": 109.3552360534668,
+          "HR": 102.15293502807617
+        }
+      }
+    },
+    "B_200": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.6848912239074707,
+          "pitch_rms_deg": 0.1717687025666237,
+          "tilt_peak_p95_deg": 0.7030094861984253,
+          "pitch_rate_rms_deg_s": 3.1171822547912598,
+          "vx_mean_mps": 0.2945883423089981,
+          "roll_abs_mean_deg": 0.21593526005744934,
+          "roll_ac_rms_deg": 0.12702472507953644,
+          "yaw_abs_drift_deg_s": 1.3550750613212585,
+          "yaw_peak_excursion_deg": 6.8112664222717285,
+          "cross_track_peak_m": 0.14850997924804688,
+          "three_or_more_loaded_fraction": 0.13749999552965164,
+          "stride_pitch_range_deg": 0.5701663941144943,
+          "touchdown_pitch_rate_rms_deg_s": 4.3737123012542725,
+          "handoff_front_load_share_rate_s": 10.202044248580933,
+          "mean_com_height_m": 0.27515560388565063,
+          "mean_root_height_m": 0.2971782982349396,
+          "positive_joint_work_j_per_m": 18.915122985839844,
+          "stance_knee_abs_FL_deg": 95.12577056884766,
+          "stance_knee_abs_FR_deg": 96.34069061279297,
+          "stance_knee_abs_HL_deg": 95.30638885498047,
+          "stance_knee_abs_HR_deg": 95.08876419067383
+        },
+        "peak_fz_n": {
+          "FL": 88.94969177246094,
+          "FR": 96.31884765625,
+          "HL": 86.94705963134766,
+          "HR": 85.50208282470703
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.0815154314041138,
+          "pitch_rms_deg": 0.20070333033800125,
+          "tilt_peak_p95_deg": 0.7198139727115631,
+          "pitch_rate_rms_deg_s": 3.547945737838745,
+          "vx_mean_mps": 0.4424631595611572,
+          "roll_abs_mean_deg": 0.17864327877759933,
+          "roll_ac_rms_deg": 0.10873687267303467,
+          "yaw_abs_drift_deg_s": 1.3022359013557434,
+          "yaw_peak_excursion_deg": 6.504668712615967,
+          "cross_track_peak_m": 0.19268226623535156,
+          "three_or_more_loaded_fraction": 0.14350000023841858,
+          "stride_pitch_range_deg": 0.6651104837656021,
+          "touchdown_pitch_rate_rms_deg_s": 5.213006496429443,
+          "handoff_front_load_share_rate_s": 10.988935470581055,
+          "mean_com_height_m": 0.27458781003952026,
+          "mean_root_height_m": 0.29669730365276337,
+          "positive_joint_work_j_per_m": 19.348288536071777,
+          "stance_knee_abs_FL_deg": 94.94771957397461,
+          "stance_knee_abs_FR_deg": 96.04074096679688,
+          "stance_knee_abs_HL_deg": 94.74862670898438,
+          "stance_knee_abs_HR_deg": 94.4400520324707
+        },
+        "peak_fz_n": {
+          "FL": 94.77384567260742,
+          "FR": 101.02160263061523,
+          "HL": 93.61206436157227,
+          "HR": 84.79354476928711
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.732815384864807,
+          "pitch_rms_deg": 0.20999683439731598,
+          "tilt_peak_p95_deg": 0.6944190263748169,
+          "pitch_rate_rms_deg_s": 3.6904376745224,
+          "vx_mean_mps": 0.5907481610774994,
+          "roll_abs_mean_deg": 0.15656820684671402,
+          "roll_ac_rms_deg": 0.10766371712088585,
+          "yaw_abs_drift_deg_s": 0.062165023759007454,
+          "yaw_peak_excursion_deg": 0.5966711640357971,
+          "cross_track_peak_m": 0.016439437866210938,
+          "three_or_more_loaded_fraction": 0.15950000286102295,
+          "stride_pitch_range_deg": 0.7122733294963837,
+          "touchdown_pitch_rate_rms_deg_s": 5.387845516204834,
+          "handoff_front_load_share_rate_s": 12.189038276672363,
+          "mean_com_height_m": 0.27437932789325714,
+          "mean_root_height_m": 0.2964757978916168,
+          "positive_joint_work_j_per_m": 20.996350288391113,
+          "stance_knee_abs_FL_deg": 94.50867462158203,
+          "stance_knee_abs_FR_deg": 95.51228332519531,
+          "stance_knee_abs_HL_deg": 93.8742790222168,
+          "stance_knee_abs_HR_deg": 93.59736251831055
+        },
+        "peak_fz_n": {
+          "FL": 100.78750228881836,
+          "FR": 103.72924041748047,
+          "HL": 95.96874618530273,
+          "HR": 90.35332107543945
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.8728564977645874,
+          "pitch_rms_deg": 0.2568890154361725,
+          "tilt_peak_p95_deg": 0.7432709038257599,
+          "pitch_rate_rms_deg_s": 4.158269882202148,
+          "vx_mean_mps": 0.7369728982448578,
+          "roll_abs_mean_deg": 0.14019211381673813,
+          "roll_ac_rms_deg": 0.14495931565761566,
+          "yaw_abs_drift_deg_s": 0.059519749134778976,
+          "yaw_peak_excursion_deg": 0.6336612403392792,
+          "cross_track_peak_m": 0.01641082763671875,
+          "three_or_more_loaded_fraction": 0.16350000351667404,
+          "stride_pitch_range_deg": 0.7902495563030243,
+          "touchdown_pitch_rate_rms_deg_s": 5.75652289390564,
+          "handoff_front_load_share_rate_s": 12.798356771469116,
+          "mean_com_height_m": 0.27415941655635834,
+          "mean_root_height_m": 0.29621705412864685,
+          "positive_joint_work_j_per_m": 23.243700981140137,
+          "stance_knee_abs_FL_deg": 93.8335189819336,
+          "stance_knee_abs_FR_deg": 94.68938827514648,
+          "stance_knee_abs_HL_deg": 92.75981903076172,
+          "stance_knee_abs_HR_deg": 92.64759826660156
+        },
+        "peak_fz_n": {
+          "FL": 105.58110427856445,
+          "FR": 111.83982849121094,
+          "HL": 98.55687713623047,
+          "HR": 93.36094665527344
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.7173181772232056,
+          "pitch_rms_deg": 0.2500307559967041,
+          "tilt_peak_p95_deg": 0.7728714346885681,
+          "pitch_rate_rms_deg_s": 4.47466778755188,
+          "vx_mean_mps": 0.8329928815364838,
+          "roll_abs_mean_deg": 0.1506606712937355,
+          "roll_ac_rms_deg": 0.17176757752895355,
+          "yaw_abs_drift_deg_s": 0.046143077313899994,
+          "yaw_peak_excursion_deg": 0.7104047536849976,
+          "cross_track_peak_m": 0.020566940307617188,
+          "three_or_more_loaded_fraction": 0.16200000047683716,
+          "stride_pitch_range_deg": 0.7168818861246109,
+          "touchdown_pitch_rate_rms_deg_s": 6.473194360733032,
+          "handoff_front_load_share_rate_s": 14.176406383514404,
+          "mean_com_height_m": 0.2737579047679901,
+          "mean_root_height_m": 0.2958190441131592,
+          "positive_joint_work_j_per_m": 24.85979461669922,
+          "stance_knee_abs_FL_deg": 93.28583145141602,
+          "stance_knee_abs_FR_deg": 94.05355072021484,
+          "stance_knee_abs_HL_deg": 91.98323059082031,
+          "stance_knee_abs_HR_deg": 91.93557357788086
+        },
+        "peak_fz_n": {
+          "FL": 115.68474960327148,
+          "FR": 117.03568267822266,
+          "HL": 105.11529922485352,
+          "HR": 91.14424133300781
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.629729151725769,
+          "pitch_rms_deg": 0.34253478050231934,
+          "tilt_peak_p95_deg": 0.8792327046394348,
+          "pitch_rate_rms_deg_s": 5.963938236236572,
+          "vx_mean_mps": 0.9760395586490631,
+          "roll_abs_mean_deg": 0.1875552013516426,
+          "roll_ac_rms_deg": 0.2722867876291275,
+          "yaw_abs_drift_deg_s": 0.07000543549656868,
+          "yaw_peak_excursion_deg": 0.7649853527545929,
+          "cross_track_peak_m": 0.029356002807617188,
+          "three_or_more_loaded_fraction": 0.1524999961256981,
+          "stride_pitch_range_deg": 0.988092377781868,
+          "touchdown_pitch_rate_rms_deg_s": 8.567978382110596,
+          "handoff_front_load_share_rate_s": 17.181784629821777,
+          "mean_com_height_m": 0.27338211238384247,
+          "mean_root_height_m": 0.29537954926490784,
+          "positive_joint_work_j_per_m": 27.612008094787598,
+          "stance_knee_abs_FL_deg": 92.4905776977539,
+          "stance_knee_abs_FR_deg": 92.97811889648438,
+          "stance_knee_abs_HL_deg": 90.75390243530273,
+          "stance_knee_abs_HR_deg": 90.6575698852539
+        },
+        "peak_fz_n": {
+          "FL": 124.54511642456055,
+          "FR": 136.34266662597656,
+          "HL": 112.21290588378906,
+          "HR": 102.24369430541992
+        }
+      }
+    },
+    "C_200": {
+      "0.3": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 2.5680363178253174,
+          "pitch_rms_deg": 0.14541801810264587,
+          "tilt_peak_p95_deg": 0.5898672938346863,
+          "pitch_rate_rms_deg_s": 2.5077606439590454,
+          "vx_mean_mps": 0.2995327562093735,
+          "roll_abs_mean_deg": 0.20780811458826065,
+          "roll_ac_rms_deg": 0.1082160510122776,
+          "yaw_abs_drift_deg_s": 1.3959201574325562,
+          "yaw_peak_excursion_deg": 7.018841743469238,
+          "cross_track_peak_m": 0.1494903564453125,
+          "three_or_more_loaded_fraction": 0.14649999886751175,
+          "stride_pitch_range_deg": 0.46921347826719284,
+          "touchdown_pitch_rate_rms_deg_s": 3.1524769067764282,
+          "handoff_front_load_share_rate_s": 10.330490589141846,
+          "mean_com_height_m": 0.27079105377197266,
+          "mean_root_height_m": 0.29236166179180145,
+          "positive_joint_work_j_per_m": 19.08724594116211,
+          "stance_knee_abs_FL_deg": 96.91810607910156,
+          "stance_knee_abs_FR_deg": 98.28044128417969,
+          "stance_knee_abs_HL_deg": 96.21268844604492,
+          "stance_knee_abs_HR_deg": 96.36863327026367
+        },
+        "peak_fz_n": {
+          "FL": 89.8904800415039,
+          "FR": 96.68700408935547,
+          "HL": 90.2669563293457,
+          "HR": 89.6637191772461
+        }
+      },
+      "0.45": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.163546323776245,
+          "pitch_rms_deg": 0.18461443483829498,
+          "tilt_peak_p95_deg": 0.6507280170917511,
+          "pitch_rate_rms_deg_s": 3.2397191524505615,
+          "vx_mean_mps": 0.44555753469467163,
+          "roll_abs_mean_deg": 0.18621177226305008,
+          "roll_ac_rms_deg": 0.09818067401647568,
+          "yaw_abs_drift_deg_s": 1.2396335005760193,
+          "yaw_peak_excursion_deg": 6.240271806716919,
+          "cross_track_peak_m": 0.19695281982421875,
+          "three_or_more_loaded_fraction": 0.159000001847744,
+          "stride_pitch_range_deg": 0.5592873096466064,
+          "touchdown_pitch_rate_rms_deg_s": 4.01196563243866,
+          "handoff_front_load_share_rate_s": 11.027383089065552,
+          "mean_com_height_m": 0.2700660973787308,
+          "mean_root_height_m": 0.2916443645954132,
+          "positive_joint_work_j_per_m": 19.678443908691406,
+          "stance_knee_abs_FL_deg": 96.75232696533203,
+          "stance_knee_abs_FR_deg": 97.9080810546875,
+          "stance_knee_abs_HL_deg": 95.86594009399414,
+          "stance_knee_abs_HR_deg": 95.86973190307617
+        },
+        "peak_fz_n": {
+          "FL": 90.05314636230469,
+          "FR": 96.19181060791016,
+          "HL": 90.31360626220703,
+          "HR": 88.2831802368164
+        }
+      },
+      "0.6": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.766372799873352,
+          "pitch_rms_deg": 0.2032046839594841,
+          "tilt_peak_p95_deg": 0.6682350337505341,
+          "pitch_rate_rms_deg_s": 3.577916145324707,
+          "vx_mean_mps": 0.5919696092605591,
+          "roll_abs_mean_deg": 0.15039139986038208,
+          "roll_ac_rms_deg": 0.10635814815759659,
+          "yaw_abs_drift_deg_s": 0.05110570043325424,
+          "yaw_peak_excursion_deg": 0.5819725096225739,
+          "cross_track_peak_m": 0.010408401489257812,
+          "three_or_more_loaded_fraction": 0.17249999940395355,
+          "stride_pitch_range_deg": 0.6256797015666962,
+          "touchdown_pitch_rate_rms_deg_s": 4.44142746925354,
+          "handoff_front_load_share_rate_s": 11.505543231964111,
+          "mean_com_height_m": 0.26980578899383545,
+          "mean_root_height_m": 0.29126186668872833,
+          "positive_joint_work_j_per_m": 21.3130521774292,
+          "stance_knee_abs_FL_deg": 96.26824569702148,
+          "stance_knee_abs_FR_deg": 97.32664489746094,
+          "stance_knee_abs_HL_deg": 95.13949584960938,
+          "stance_knee_abs_HR_deg": 95.08238220214844
+        },
+        "peak_fz_n": {
+          "FL": 95.44284057617188,
+          "FR": 105.18985366821289,
+          "HL": 94.37973022460938,
+          "HR": 91.52295303344727
+        }
+      },
+      "0.75": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.976374864578247,
+          "pitch_rms_deg": 0.24149399995803833,
+          "tilt_peak_p95_deg": 0.7289376556873322,
+          "pitch_rate_rms_deg_s": 3.8615918159484863,
+          "vx_mean_mps": 0.7380655407905579,
+          "roll_abs_mean_deg": 0.12051119282841682,
+          "roll_ac_rms_deg": 0.12742219120264053,
+          "yaw_abs_drift_deg_s": 0.07034752890467644,
+          "yaw_peak_excursion_deg": 0.6490216851234436,
+          "cross_track_peak_m": 0.009733200073242188,
+          "three_or_more_loaded_fraction": 0.1784999966621399,
+          "stride_pitch_range_deg": 0.7338713556528091,
+          "touchdown_pitch_rate_rms_deg_s": 4.817668914794922,
+          "handoff_front_load_share_rate_s": 12.297973155975342,
+          "mean_com_height_m": 0.2693798243999481,
+          "mean_root_height_m": 0.2907281517982483,
+          "positive_joint_work_j_per_m": 23.619842529296875,
+          "stance_knee_abs_FL_deg": 95.53999328613281,
+          "stance_knee_abs_FR_deg": 96.52271270751953,
+          "stance_knee_abs_HL_deg": 94.13760757446289,
+          "stance_knee_abs_HR_deg": 94.18975448608398
+        },
+        "peak_fz_n": {
+          "FL": 108.67002487182617,
+          "FR": 116.20026016235352,
+          "HL": 98.34968566894531,
+          "HR": 92.7509536743164
+        }
+      },
+      "0.85": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.8461238145828247,
+          "pitch_rms_deg": 0.26174162328243256,
+          "tilt_peak_p95_deg": 0.8010543286800385,
+          "pitch_rate_rms_deg_s": 4.017463326454163,
+          "vx_mean_mps": 0.8337784111499786,
+          "roll_abs_mean_deg": 0.10716700926423073,
+          "roll_ac_rms_deg": 0.1488875299692154,
+          "yaw_abs_drift_deg_s": 0.04628085717558861,
+          "yaw_peak_excursion_deg": 0.6161009073257446,
+          "cross_track_peak_m": 0.01306915283203125,
+          "three_or_more_loaded_fraction": 0.17650000005960464,
+          "stride_pitch_range_deg": 0.6602707356214523,
+          "touchdown_pitch_rate_rms_deg_s": 5.464754104614258,
+          "handoff_front_load_share_rate_s": 12.803341627120972,
+          "mean_com_height_m": 0.2689400613307953,
+          "mean_root_height_m": 0.2901996821165085,
+          "positive_joint_work_j_per_m": 25.32565689086914,
+          "stance_knee_abs_FL_deg": 95.01277542114258,
+          "stance_knee_abs_FR_deg": 95.76970291137695,
+          "stance_knee_abs_HL_deg": 93.3081169128418,
+          "stance_knee_abs_HR_deg": 93.50540542602539
+        },
+        "peak_fz_n": {
+          "FL": 112.1927261352539,
+          "FR": 122.88141632080078,
+          "HL": 102.93792724609375,
+          "HR": 93.49995040893555
+        }
+      },
+      "1.0": {
+        "completed": 16,
+        "attempts": 16,
+        "body": {
+          "com_z_p90_range_mm": 3.82387638092041,
+          "pitch_rms_deg": 0.32331451773643494,
+          "tilt_peak_p95_deg": 0.8690316379070282,
+          "pitch_rate_rms_deg_s": 5.533254861831665,
+          "vx_mean_mps": 0.9754913449287415,
+          "roll_abs_mean_deg": 0.10158327221870422,
+          "roll_ac_rms_deg": 0.22923023998737335,
+          "yaw_abs_drift_deg_s": 0.04440356604754925,
+          "yaw_peak_excursion_deg": 0.6648753881454468,
+          "cross_track_peak_m": 0.020971298217773438,
+          "three_or_more_loaded_fraction": 0.1655000001192093,
+          "stride_pitch_range_deg": 0.9407992213964462,
+          "touchdown_pitch_rate_rms_deg_s": 7.987682819366455,
+          "handoff_front_load_share_rate_s": 16.728816509246826,
+          "mean_com_height_m": 0.26825444400310516,
+          "mean_root_height_m": 0.28963302075862885,
+          "positive_joint_work_j_per_m": 28.140332221984863,
+          "stance_knee_abs_FL_deg": 94.12812042236328,
+          "stance_knee_abs_FR_deg": 94.82211303710938,
+          "stance_knee_abs_HL_deg": 92.17699813842773,
+          "stance_knee_abs_HR_deg": 92.32860946655273
+        },
+        "peak_fz_n": {
+          "FL": 124.43755340576172,
+          "FR": 132.95188903808594,
+          "HL": 109.5811653137207,
+          "HR": 100.23857879638672
+        }
+      }
+    }
+  }
+}

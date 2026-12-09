@@ -1,6 +1,8 @@
 # Copyright (c) 2026-2027 zh
 """内容：实现机体系平移、指定HIM及失败终止奖励；返回未乘控制周期的奖励率。"""
 
+import math
+
 import torch
 
 from .reference_state import (
@@ -11,6 +13,8 @@ from .reference_state import (
 from .state_spec import CONTACT, CONTACT_TIME, PREVIOUS_ACTION, PREVIOUS_PREVIOUS_ACTION
 from .gait_rewards import gait_reward_terms, posture_reward
 from .terrain_rewards import terrain_reward_terms
+
+_ROLL_BIAS_SCALE_SQ = math.sin(math.radians(4.0)) ** 2
 
 
 def reference_reward_terms(task, state, action, next_state, failure):
@@ -51,6 +55,9 @@ def reference_reward_terms(task, state, action, next_state, failure):
                      * (command_magnitude > cfg.foot_slip_command_threshold),
         "joint_acc_l2": physical[:, JOINT_ACCELERATION].square().sum(-1),
     }
+    if task.roll_bias_index is not None:
+        bias_sq = next_state.memory[:, task.roll_bias_index].square()
+        terms["body_roll_bias"] = bias_sq / (bias_sq + _ROLL_BIAS_SCALE_SQ)
     if task.force_rewards:
         force = physical[:, FOOT_CONTACT_FORCE].reshape(-1, 4, 3)
         terms["stumble"] = (force[..., :2].norm(dim=-1) > cfg.stumble_ratio * force[..., 2].abs()).any(dim=1).float()

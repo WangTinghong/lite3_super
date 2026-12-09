@@ -15,7 +15,7 @@ from src.assets.robots.lite3.constants import LEGACY_SHANK_COLLISION_RADIUS_M
 
 from .reference_rewards import reference_reward_terms
 from .commands import advance_commands, heading_command, sample_commands
-from .gait_rewards import gait_phase
+from .gait_rewards import BOUND_OFFSETS, GAIT_MODES, gait_phase
 from .reference_kinematics import Go2Kinematics
 from .reference_rotations import mat_to_quat, mv3, quat_to_mat
 from .structured_dynamics import ResidualDynamics
@@ -26,9 +26,9 @@ from .reference_state import (
     ROBOT_STATE, VELOCITY_HEADING, body_planar_velocity, body_vertical_velocity, tracking_velocity, yaw_rotate_inverse,
 )
 from .state_spec import (
-    COMMAND_TIMER, CONTEXT_ENCODER_BIAS,
+    COMMAND_TIMER, CONTEXT_DIM, CONTEXT_ENCODER_BIAS,
     FOOT_NAMES, PREVIOUS_ACTION, PREVIOUS_PREVIOUS_ACTION, ELAPSED_TIME, AIR_TIME, CONTACT, CONTACT_TIME, COMMAND_OVERRIDE,
-    HEADING_TARGET, STANDING, COMMAND_MODE, MEMORY_DIM, JOINT_NAMES,
+    HEADING_TARGET, STANDING, COMMAND_MODE, MEMORY_DIM, GAIT_PHASE, JOINT_NAMES,
 )
 
 
@@ -56,12 +56,25 @@ class Go2ReferenceTaskModel:
         self.dynamics = ResidualDynamics(self.dt, cfg.control.decimation)
         self.kinematics = Go2Kinematics(device=self.device)
         self.observation_term_dims = type(self).observation_term_dims + ((2,) if cfg.experiment.actor_phase else ())
+        if cfg.experiment.actor_foot_phase:
+            self.observation_term_dims += (8,)
         self.default_joint_pos = torch.as_tensor(default_joint_pos, device=self.device, dtype=torch.float32).clone()
         self.joint_limits = torch.as_tensor(joint_limits, device=self.device, dtype=torch.float32).clone()
         self.posture_std = torch.tensor(
             [[getattr(cfg.reward.posture, name)[joint.split("_")[1]] for joint in JOINT_NAMES]
              for name in ("std_standing", "std_walking", "std_running")], device=self.device)
         self.gait_offsets = self.default_joint_pos.new_tensor([cfg.reward.gait.offsets[name] for name in FOOT_NAMES])
+        self.gait_speed_periods = tuple(tuple(point) for point in cfg.reward.gait.speed_period_points)
+        self.memory_dim = MEMORY_DIM + int(bool(self.gait_speed_periods))
+        self.roll_bias_index = self.memory_dim if cfg.reward.scales.body_roll_bias else None
+        self.memory_dim += int(self.roll_bias_index is not None)
+        self.roll_bias_alpha = -math.expm1(-self.dt / 0.35)
+        self.gait_switch_speeds = tuple(cfg.reward.gait.bound_switch_speeds)
+        self.gait_switch_start = self.memory_dim if self.gait_switch_speeds else None
+        if self.gait_switch_start is not None:
+            # 依次记录混合比例、滞回目标和回合模式。
+            self.memory_dim += 3
+            self.bound_offsets = self.default_joint_pos.new_tensor([BOUND_OFFSETS[name] for name in FOOT_NAMES])
         if self.default_joint_pos.shape != (12,) or self.joint_limits.shape != (12, 2):
             raise ValueError("Reference Go2 joint definitions must have shapes [12] and [12,2]")
         if not torch.isfinite(self.default_joint_pos).all() or not torch.isfinite(self.joint_limits).all():
@@ -81,7 +94,7 @@ class Go2ReferenceTaskModel:
         noise = cfg.noise.noise_scales
         self.noise_amplitude = self.default_joint_pos.new_tensor(
             (noise.base_ang_vel,) * 3 + (noise.projected_gravity,) * 3 + (noise.joint_pos,) * 12
-            + (noise.joint_vel,) * 12 + (0.,) * (17 if cfg.experiment.actor_phase else 15)) * cfg.noise.noise_level
+            + (noise.joint_vel,) * 12 + (0.,) * (sum(self.observation_term_dims) - 30)) * cfg.noise.noise_level
         payload = {"task": self._semantic_config(), "geometry": surface.geometry_hash,
                    "default_joint_pos": self.default_joint_pos.cpu().tolist(),
                    "joint_limits": self.joint_limits.cpu().tolist(),
@@ -92,8 +105,10 @@ class Go2ReferenceTaskModel:
                    "dynamics": "blinkmimic_residual_fk_quaternion_v1"}
         self.semantic_hash = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         version = "v7" if self.him_rewards else "v6" if self.leg_collision else "v5" if self.force_rewards else "v4"
+        flat_commands = cfg.commands.rel_pure_side_envs or cfg.commands.rel_flat_forward_envs
         self.spec = AlgorithmSpec(self.physical_dim + 4, self.physical_dim - 45, 12, sum(self.observation_term_dims),
-                                  cfg.env.num_critic_obs, 26, MEMORY_DIM, 3,
+                                  cfg.env.num_critic_obs, CONTEXT_DIM + int(bool(flat_commands)),
+                                  self.memory_dim, 3,
                                   f"lite3_reference_velocity_{version}_residual_fk_v1:" + self.semantic_hash,
                                   model_id="supermimic_moe_velocity_v1")
 
@@ -103,9 +118,21 @@ class Go2ReferenceTaskModel:
         if config["terrain"]["high_stair_fraction"] == 0.0:
             config["terrain"].pop("high_stair_fraction")
         experiment = config["experiment"]
+        if experiment["wm_terrain_scan"]:
+            experiment.pop("wm_terrain_scan")
+        if not experiment["actor_foot_phase"]:
+            experiment.pop("actor_foot_phase")
         if experiment["lite3_shank_collision_radius_m"] == LEGACY_SHANK_COLLISION_RADIUS_M:
             experiment.pop("lite3_shank_collision_radius_m")
+        if experiment["lite3_shank_foot_end_trim_m"] == 0.0:
+            experiment.pop("lite3_shank_foot_end_trim_m")
         commands = config["commands"]
+        if not commands["rel_flat_forward_envs"]:
+            commands.pop("rel_flat_forward_envs")
+            commands.pop("flat_forward_speeds")
+        if not commands["rel_pure_side_envs"]:
+            commands.pop("rel_pure_side_envs")
+            commands.pop("pure_side_speeds")
         if commands["rel_fixed_straight_envs"] == 0:
             commands.pop("rel_fixed_straight_envs")
             commands.pop("fixed_straight_speed")
@@ -120,7 +147,8 @@ class Go2ReferenceTaskModel:
             reward.pop("next_tread_body_corner_probes")
         for name in ("swing_clearance_shortfall", "front_swing_clearance", "front_reach_shortfall",
                      "diagonal_contact_mismatch", "first_riser_swing_shortfall", "first_riser_body_shortfall",
-                     "next_tread_front_foot_shortfall", "next_tread_body_shortfall", "high_stair_axis_alignment"):
+                     "next_tread_front_foot_shortfall", "next_tread_body_shortfall", "high_stair_axis_alignment",
+                     "body_roll_bias", "bound_contact_mismatch", "bound_swing_force", "bound_stance_speed"):
             if reward["scales"][name] == 0:
                 reward["scales"].pop(name)
         for name, parameter in (
@@ -134,7 +162,19 @@ class Go2ReferenceTaskModel:
             reward.pop("front_riser_prelift_s")
         if reward["gait"]["swing_clearance_target"] == 0.035:
             reward["gait"].pop("swing_clearance_target")
+        if not self.gait_speed_periods:
+            reward["gait"].pop("speed_period_points")
+        if not self.gait_switch_speeds:
+            reward["gait"].pop("bound_switch_speeds")
+            reward["gait"].pop("bound_blend_s")
+        if not self.cfg.reward.gait.train_fixed_bound:
+            reward["gait"].pop("train_fixed_bound")
+        if not self.cfg.reward.gait.bound_expected_mismatch:
+            reward["gait"].pop("bound_expected_mismatch")
         config["runner"] = {name: value for name, value in config["runner"].items() if name not in RUNNER_RUNTIME_FIELDS}
+        explore = config["runner"]["bound_explore"]
+        if not (explore["fraction"] and explore["blend"]):
+            config["runner"].pop("bound_explore")
         # 优化器类型在算法恢复边界核对，不改变旧策略的任务／部署语义。
         for name in ("actor_optimizer", "wm_optimizer", "muon_weight_decay"):
             config["algo"].pop(name)
@@ -219,20 +259,23 @@ class Go2ReferenceTaskModel:
                           state.context[:, CONTEXT_ENCODER_BIAS]), -1)
 
     def model_input(self, state: TaskState, action: Tensor) -> Tensor:
+        scan = (self.terrain_scan(state) if self.cfg.experiment.wm_terrain_scan else
+                state.physical[:, HEIGHT].expand(-1, len(self.scan_points)))
         return torch.cat((self.physical_features(state), action, state.memory[:, PREVIOUS_ACTION],
-                          self.simulation_context(state), self.terrain_scan(state)), -1)
+                          self.simulation_context(state), scan), -1)
 
     def supervised_model_input(self, state: TaskState, action: Tensor, recorded: TaskState) -> Tensor:
         """参考监督使用记录pose处的地形relief，加上自回归预测的机身高度。"""
+        if not self.cfg.experiment.wm_terrain_scan:
+            return self.model_input(state, action)
         recorded_relief = (self.terrain_scan(recorded) - recorded.physical[:, HEIGHT]).half().float()
         scan = recorded_relief + state.physical[:, HEIGHT]
         return torch.cat((self.physical_features(state), action, state.memory[:, PREVIOUS_ACTION],
                           self.simulation_context(state), scan), -1)
 
     def privileged(self, state: TaskState) -> Tensor:
-        phase = 2 * torch.pi * gait_phase(state, self.dt, self.cfg.reward.gait.period)
         heading_error = state.memory[:, HEADING_TARGET] - self.yaw(state)
-        task_features = torch.cat((phase.sin()[:, None], phase.cos()[:, None],
+        task_features = torch.cat((self.phase_features(state),
                                    heading_error.sin()[:, None], heading_error.cos()[:, None],
                                    state.memory[:, STANDING:COMMAND_MODE + 1], state.memory[:, CONTACT],
                                    state.memory[:, AIR_TIME], state.memory[:, CONTACT_TIME],
@@ -252,10 +295,12 @@ class Go2ReferenceTaskModel:
             # 相位不采样噪声，保留旧45维本体输入相同的随机流。
             observation = observation + (2 * torch.rand_like(observation) - 1) * self.noise_amplitude[:45]
         if self.cfg.experiment.actor_phase:
-            phase = 2 * torch.pi * gait_phase(state, self.dt, self.cfg.reward.gait.period)
             moving = state.command[:, :2].norm(dim=-1) + state.command[:, 2].abs() > self.cfg.reward.gait.command_threshold
-            phase_features = torch.stack((phase.sin(), phase.cos()), -1) * moving[:, None]
-            observation = torch.cat((observation, phase_features), -1)
+            observation = torch.cat((observation, self.phase_features(state) * moving[:, None]), -1)
+            if self.cfg.experiment.actor_foot_phase:
+                angle = 2 * torch.pi * self.leg_phase(state)
+                clocks = torch.stack((angle.sin(), angle.cos()), dim=-1).flatten(1)
+                observation = torch.cat((observation, clocks * moving[:, None]), -1)
         return observation
 
     # ---------- 命令及确定性记忆 ----------
@@ -263,13 +308,56 @@ class Go2ReferenceTaskModel:
     def initialize_state(self, physical: Tensor, context: Tensor) -> TaskState:
         """重置命令及全部确定性记忆；接触计时与来源传感器一样从零开始。"""
         command, timer, heading, standing, mode = sample_commands(self.cfg.commands, context, physical[:, 72])
-        memory = physical.new_zeros((physical.shape[0], MEMORY_DIM))
+        memory = physical.new_zeros((physical.shape[0], self.memory_dim))
         memory[:, COMMAND_TIMER] = timer
         memory[:, HEADING_TARGET] = heading
         memory[:, STANDING] = standing
         memory[:, COMMAND_MODE] = mode
         command = heading_command(self.cfg.commands, command, physical[:, 72], heading, standing, mode)
         return TaskState(physical, memory, command, context)
+
+    def gait_period(self, command):
+        """固定周期直接返回配置值，速度相关周期按每个环境的前向指令插值。"""
+        if not self.gait_speed_periods:
+            return self.cfg.reward.gait.period
+        speed = command[:, :1].abs()
+        points = self.gait_speed_periods
+        period = torch.full_like(speed, points[0][1])
+        for (left, start), (right, end) in zip(points, points[1:]):
+            period = period + (end - start) * ((speed - left) / (right - left)).clamp(0.0, 1.0)
+        return period
+
+    def phase(self, state: TaskState):
+        if self.gait_speed_periods:
+            return state.memory[:, GAIT_PHASE]
+        return gait_phase(state, self.dt, self.cfg.reward.gait.period)
+
+    def bound_fraction(self, state: TaskState):
+        if self.gait_switch_start is None:
+            return 0.0
+        return state.memory[:, self.gait_switch_start]
+
+    def leg_phase(self, state: TaskState):
+        offsets = self.gait_offsets
+        if self.gait_switch_start is not None:
+            offsets = torch.lerp(offsets, self.bound_offsets, self.bound_fraction(state)[:, None])
+        return (self.phase(state)[:, None] + offsets) % 1.0
+
+    def phase_features(self, state: TaskState):
+        phase = 2 * torch.pi * self.phase(state)
+        features = torch.stack((phase.sin(), phase.cos()), -1)
+        if self.gait_switch_start is not None:
+            # 半径为 1 的编码与旧 trot 相同，步态条件可由半径识别。
+            features = features * (1.0 + self.bound_fraction(state)[:, None])
+        return features
+
+    def reset_gait(self, state: TaskState, mode):
+        start = self.gait_switch_start
+        exit_speed, _ = self.gait_switch_speeds
+        target = (mode == GAIT_MODES["bound"]) & (state.command[:, 0] >= exit_speed)
+        state.memory[:, start] = target
+        state.memory[:, start + 1] = target
+        state.memory[:, start + 2] = mode
 
     def feet_height(self, physical):
         """按各脚世界位置查询表面，得到足球中心离地高度。"""
@@ -301,6 +389,26 @@ class Go2ReferenceTaskModel:
                             standing.to(action.dtype)[:, None], mode.to(action.dtype)[:, None], contact,
                             air_time, contact_time, state.memory[:, COMMAND_OVERRIDE, None],
                             state.memory[:, PREVIOUS_ACTION]), -1)
+        if self.gait_speed_periods:
+            phase = (state.memory[:, GAIT_PHASE:GAIT_PHASE + 1] + self.dt / self.gait_period(state.command)) % 1.0
+            memory = torch.cat((memory, phase), -1)
+        if self.roll_bias_index is not None:
+            previous = state.memory[:, self.roll_bias_index:self.roll_bias_index + 1]
+            # 低通有符号的机体系侧向重力，保留持续侧倾并衰减周期内左右摆动。
+            lateral_gravity = next_physical[:, GRAVITY][:, 1:2]
+            bias = torch.lerp(previous, lateral_gravity, self.roll_bias_alpha)
+            memory = torch.cat((memory, bias), -1)
+        if self.gait_switch_start is not None:
+            start = self.gait_switch_start
+            mix, target, mode = state.memory[:, start:start + 3].unbind(-1)
+            exit_speed, enter_speed = self.gait_switch_speeds
+            vx = command[:, 0]
+            auto_target = (vx >= enter_speed) | ((vx > exit_speed) & target.bool())
+            bound = torch.where(mode == GAIT_MODES["auto"], auto_target,
+                                (mode == GAIT_MODES["bound"]) & (vx >= exit_speed))
+            limit = self.dt / self.cfg.reward.gait.bound_blend_s
+            mix = mix + (bound.to(mix.dtype) - mix).clamp(-limit, limit)
+            memory = torch.cat((memory, torch.stack((mix, bound.to(mix.dtype), mode), -1)), -1)
         return TaskState(next_physical, memory, command, state.context)
 
     # ---------- 广义状态、残差积分与正运动学 ----------

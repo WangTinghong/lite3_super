@@ -66,12 +66,17 @@ def validate_config(cfg: Go2ReferenceCfg) -> None:
         raise ValueError("The Go2 actor requires exactly five history frames")
     if cfg.experiment.contact_source not in ("height", "model"):
         raise ValueError("The Go2 contact source must be height or model")
-    if not isinstance(cfg.experiment.actor_phase, bool):
-        raise ValueError("The Go2 actor phase flag must be boolean")
+    if not all(isinstance(flag, bool) for flag in (cfg.experiment.actor_phase, cfg.experiment.actor_foot_phase)):
+        raise ValueError("The Go2 actor phase flags must be boolean")
+    if cfg.experiment.actor_foot_phase and not cfg.experiment.actor_phase:
+        raise ValueError("Per-foot phase requires the global actor phase")
     shank_radius = cfg.experiment.lite3_shank_collision_radius_m
     if not math.isfinite(shank_radius) or shank_radius <= 0:
         raise ValueError("Lite3 shank collision radius must be finite and positive")
-    observation_dim = 47 if cfg.experiment.actor_phase else 45
+    shank_trim = cfg.experiment.lite3_shank_foot_end_trim_m
+    if not math.isfinite(shank_trim) or shank_trim < 0.0:
+        raise ValueError("Lite3 shank foot-end trim must be finite and nonnegative")
+    observation_dim = 45 + 2 * cfg.experiment.actor_phase + 8 * cfg.experiment.actor_foot_phase
     if (cfg.env.num_observations, cfg.env.num_obs) != (observation_dim, observation_dim * cfg.env.num_obs_history):
         raise ValueError("The Go2 observation dimensions must match the actor phase flag")
     critic_dimensions = (cfg.env.num_critic_obs, cfg.env.num_privileged_obs)
@@ -82,6 +87,7 @@ def validate_config(cfg: Go2ReferenceCfg) -> None:
     if cfg.reward.body_ang_vel_frame not in ("body", "heading"):
         raise ValueError("Body angular velocity penalty frame must be body or heading")
     for name in ("swing_clearance_shortfall", "front_reach_shortfall", "diagonal_contact_mismatch",
+                 "bound_contact_mismatch", "bound_swing_force", "bound_stance_speed",
                  "flat_forward_velocity_error", "front_riser_clearance_shortfall", "first_riser_swing_shortfall",
                  "first_riser_body_shortfall", "next_tread_front_foot_shortfall", "next_tread_body_shortfall",
                  "high_stair_axis_alignment"):
@@ -124,6 +130,9 @@ def validate_config(cfg: Go2ReferenceCfg) -> None:
     standing_velocity_weight = cfg.reward.scales.stand_still_joint_vel_l2
     if not math.isfinite(standing_velocity_weight) or standing_velocity_weight > 0:
         raise ValueError("Standing joint velocity weight must be finite and nonpositive")
+    roll_bias_weight = cfg.reward.scales.body_roll_bias
+    if not math.isfinite(roll_bias_weight) or roll_bias_weight > 0:
+        raise ValueError("Body roll bias weight must be finite and nonpositive")
     for name in ("stand_still_command_threshold", "foot_slip_command_threshold",
                  "hip_pos_command_threshold", "soft_landing_command_threshold"):
         value = getattr(cfg.reward, name)
@@ -138,8 +147,44 @@ def validate_config(cfg: Go2ReferenceCfg) -> None:
         cfg.reward.gait.contact_softness, cfg.reward.gait.command_threshold,
     )) or set(cfg.reward.gait.offsets) != set(FOOT_NAMES):
         raise ValueError("Gait parameters must be finite and define every foot by name")
+    points = cfg.reward.gait.speed_period_points
+    switch = cfg.reward.gait.bound_switch_speeds
+    if switch and (len(switch) != 2 or not all(math.isfinite(speed) for speed in switch)
+                   or not 0 < switch[0] < switch[1] or not math.isfinite(cfg.reward.gait.bound_blend_s)
+                   or cfg.reward.gait.bound_blend_s <= 0 or not cfg.experiment.actor_phase):
+        raise ValueError("Bound switching requires increasing positive speeds, blend time and actor phase")
+    if cfg.reward.scales.bound_contact_mismatch and not switch:
+        raise ValueError("Bound contact loss requires gait switching")
+    if (cfg.reward.scales.bound_swing_force or cfg.reward.scales.bound_stance_speed) and (
+        not switch or critic_dimensions == (234, 234)
+    ):
+        raise ValueError("Bound foot shaping requires bound phases and a force-enabled task layout")
+    if cfg.reward.gait.train_fixed_bound and not switch:
+        raise ValueError("Fixed bound training requires the bound phase configuration")
+    exploration = cfg.runner.bound_explore
+    if not (0 <= exploration.fraction <= 1 and 0 <= exploration.blend <= 1):
+        raise ValueError("Bound exploration fraction and blend must be in [0,1]")
+    fade = exploration.fade_iterations
+    if (len(fade) != 2 or any(type(value) is not int for value in fade) or not 0 <= fade[0] < fade[1]):
+        raise ValueError("Bound exploration fade requires two ordered iteration numbers")
+    if exploration.fraction and exploration.blend and not cfg.reward.gait.train_fixed_bound:
+        raise ValueError("Paired-action exploration requires fixed bound collection")
+    shortest_period = cfg.reward.gait.period
+    if points:
+        speeds = []
+        for point in points:
+            if not isinstance(point, (tuple, list)) or len(point) != 2:
+                raise ValueError("Gait speed-period points must be [speed, period] pairs")
+            speed, period = point
+            if not all(isinstance(value, (int, float)) and not isinstance(value, bool)
+                       and math.isfinite(value) for value in point) or speed < 0 or period <= 0:
+                raise ValueError("Gait speed-period points require nonnegative speed and positive period")
+            speeds.append(speed)
+        if len(speeds) < 2 or any(left >= right for left, right in zip(speeds, speeds[1:])):
+            raise ValueError("Gait speed-period points require at least two strictly increasing speeds")
+        shortest_period = min(period for _, period in points)
     prelift = cfg.reward.front_riser_prelift_s
-    if not 0 <= prelift <= cfg.reward.gait.period * cfg.reward.gait.stance_fraction:
+    if not 0 <= prelift <= shortest_period * cfg.reward.gait.stance_fraction:
         raise ValueError("Front riser prelift window must lie between zero and the nominal stance duration")
     command_ranges = (*cfg.commands.initial_ranges, cfg.commands.heading_range, cfg.commands.resampling_time)
     if len(cfg.commands.initial_ranges) != 3 or any(
@@ -147,10 +192,36 @@ def validate_config(cfg: Go2ReferenceCfg) -> None:
         for bounds in command_ranges
     ):
         raise ValueError("Command ranges must be finite and ordered pairs")
+    if cfg.reward.gait.train_fixed_bound and (cfg.commands.initial_ranges[0][0] < switch[0]
+                                            or cfg.commands.rel_standing_envs != 0):
+        raise ValueError("Fixed bound training commands must stay above the bound exit speed without standing samples")
     for value in (cfg.commands.rel_standing_envs, cfg.commands.rel_forward_envs,
                   cfg.commands.rel_fixed_straight_envs):
         if not 0 <= value <= 1:
             raise ValueError("Command mode probabilities must be in [0,1]")
+    side_fraction = cfg.commands.rel_pure_side_envs
+    if not 0 <= side_fraction <= 1:
+        raise ValueError("Pure-side command fraction must be in [0,1]")
+    if side_fraction:
+        if side_fraction + cfg.commands.rel_forward_envs + cfg.commands.rel_fixed_straight_envs > 1:
+            raise ValueError("Pure-side, forward and fixed-straight command windows must not overlap")
+        vy_min, vy_max = cfg.commands.initial_ranges[1]
+        speed_limit = min(-vy_min, vy_max)
+        minimum_moving_speed = max(cfg.reward.stand_still_command_threshold, cfg.reward.gait.command_threshold)
+        speeds = cfg.commands.pure_side_speeds
+        if not speeds or not all(minimum_moving_speed < speed <= speed_limit for speed in speeds):
+            raise ValueError("Pure-side speeds must be moving commands within both sides of the Vy range")
+    flat_forward_fraction = cfg.commands.rel_flat_forward_envs
+    if not 0 <= flat_forward_fraction <= 1:
+        raise ValueError("Flat-forward command fraction must be in [0,1]")
+    if flat_forward_fraction:
+        if flat_forward_fraction + side_fraction + cfg.commands.rel_forward_envs + cfg.commands.rel_fixed_straight_envs > 1:
+            raise ValueError("Forward, fixed-straight and flat-ground command windows must not overlap")
+        vx_min, vx_max = cfg.commands.initial_ranges[0]
+        moving_min = max(vx_min, cfg.reward.stand_still_command_threshold, cfg.reward.gait.command_threshold)
+        speeds = cfg.commands.flat_forward_speeds
+        if not speeds or not all(moving_min < speed <= vx_max for speed in speeds):
+            raise ValueError("Flat-forward speeds must be moving commands within the configured Vx range")
     straight_speed = cfg.commands.fixed_straight_speed
     if not math.isfinite(straight_speed) or straight_speed <= 0:
         raise ValueError("Fixed straight speed must be finite and positive")

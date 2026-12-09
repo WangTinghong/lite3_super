@@ -6,7 +6,7 @@ from mjlab.utils.lab_api.math import wrap_to_pi
 
 from .state_spec import (
     COMMAND_MODE, COMMAND_OVERRIDE, COMMAND_TIMER, FIXED_STRAIGHT_MODE,
-    HEADING_TARGET, HIGH_STAIR_HEADING_MODE, STANDING,
+    CONTEXT_FLAT_FAMILY, FLAT_FORWARD_MODE, HEADING_TARGET, HIGH_STAIR_HEADING_MODE, PURE_SIDE_MODE, STANDING,
 )
 
 
@@ -29,6 +29,29 @@ def sample_commands(cfg, context, yaw):
         fixed = command.new_tensor((cfg.fixed_straight_speed, 0., 0.))
         command = torch.where(straight[:, None], fixed, command)
         heading = torch.where(straight, yaw, heading)
+    if cfg.rel_pure_side_envs:
+        # 用原采样的随机量保留前进和固定直行的窗口，并使左右速度等概率。
+        upper = 1.0 - cfg.rel_fixed_straight_envs
+        side = (~standing & context[:, CONTEXT_FLAT_FAMILY].bool()
+                & (mode_sample >= upper - cfg.rel_pure_side_envs) & (mode_sample < upper))
+        speeds = command.new_tensor(cfg.pure_side_speeds)
+        signed = torch.cat((-speeds, speeds))
+        vy = signed[(random[:, 1] * signed.numel()).long()]
+        zeros = torch.zeros_like(yaw)
+        command = torch.where(side[:, None], torch.stack((zeros, vy, zeros), dim=-1), command)
+        heading = torch.where(side, yaw, heading)
+        mode = torch.where(side, PURE_SIDE_MODE, mode)
+    if cfg.rel_flat_forward_envs:
+        # 与已有纯侧移和固定直行窗口采用互斥的采样区间。
+        upper = 1.0 - cfg.rel_fixed_straight_envs - cfg.rel_pure_side_envs
+        forward = (~standing & context[:, CONTEXT_FLAT_FAMILY].bool()
+                   & (mode_sample >= upper - cfg.rel_flat_forward_envs) & (mode_sample < upper))
+        speeds = command.new_tensor(cfg.flat_forward_speeds)
+        vx = speeds[(random[:, 0] * speeds.numel()).long()]
+        zeros = torch.zeros_like(yaw)
+        command = torch.where(forward[:, None], torch.stack((vx, zeros, zeros), dim=-1), command)
+        heading = torch.where(forward, yaw, heading)
+        mode = torch.where(forward, FLAT_FORWARD_MODE, mode)
     lower, upper = cfg.resampling_time
     timer = lower + (upper - lower) * torch.rand_like(yaw)
     return command, timer, heading, standing, mode
@@ -38,7 +61,8 @@ def heading_command(cfg, command, yaw, heading, standing, mode):
     """常规行走使用航向反馈，固定直行保留零偏航指令。"""
     error = wrap_to_pi(heading - yaw)
     angular = (cfg.heading_control_stiffness * error).clamp(*cfg.initial_ranges[2])
-    angular = torch.where(mode == FIXED_STRAIGHT_MODE, 0., angular)
+    fixed = (mode == FIXED_STRAIGHT_MODE) | (mode == PURE_SIDE_MODE) | (mode == FLAT_FORWARD_MODE)
+    angular = torch.where(fixed, 0., angular)
     if cfg.high_stair_heading_feedback:
         stair_yaw = (1.5 * error).clamp(-.30, .30)
         angular = torch.where(mode == HIGH_STAIR_HEADING_MODE, stair_yaw, angular)
