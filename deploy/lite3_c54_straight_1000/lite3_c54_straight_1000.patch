@@ -1,0 +1,814 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 02b0802..7ec7043 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -161,11 +161,7 @@ file(GLOB_RECURSE STATE_MACHINE_SRC "state_machine/*.c*")
+ add_executable(rl_deploy main.cpp ${STATE_MACHINE_SRC})
+ 
+ # ========== 链接基本库 ==========
+-if(BUILD_SIM)
+-    target_link_libraries(rl_deploy run_policy interface dw -lpthread -lm -lrt -ldl -lstdc++)
+-else()
+-    target_link_libraries(rl_deploy run_policy interface -lpthread -lm -lrt -ldl -lstdc++)
+-endif()
++target_link_libraries(rl_deploy run_policy interface -lpthread -lm -lrt -ldl -lstdc++)
+ 
+ # if (USE_ONNX)
+ #   target_link_libraries(rl_deploy onnxruntime)
+@@ -181,7 +177,7 @@ if (BUILD_SIM)
+   endif()
+ endif()
+ 
+-if (BUILD_SIM)
++if (BUILD_PLATFORM STREQUAL "x86")
+   link_directories(${THIRD_PARTY}/Lite3_MotionSDK/lib)
+   target_link_libraries(rl_deploy
+       ${PROJECT_SOURCE_DIR}/third_party/Lite3_MotionSDK/lib/libdeeprobotics_legged_sdk_x86_64.so
+diff --git a/main.cpp b/main.cpp
+index c5425ba..e07425c 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -1,18 +1,30 @@
+-
+ #include "state_machine.hpp"
+-#ifdef BUILD_SIMULATION
+-    #define BACKWARD_HAS_DW 1
+-    #include "backward.hpp"
+-    namespace backward{
+-        backward::SignalHandling sh;
+-    }
+-#endif
++
++#include <exception>
++#include <string_view>
++
+ using namespace types;
+ 
+ MotionStateFeedback StateBase::msfb_ = MotionStateFeedback();
+ 
+-int main(){
++int main(int argc, char** argv) {
++    if (argc != 1) {
++        if (argc != 2 || std::string_view(argv[1]) != "--check-policy") {
++            std::cerr << "Usage: ./rl_deploy [--check-policy]\n";
++            return 2;
++        }
++        // 在创建机器人接口前校验模型，避免打开硬件控制连接。
++        try {
++            Lite3TestPolicyRunnerONNX policy("lite3_c54_straight_1000");
++            policy.DisplayPolicyInfo();
++            std::cout << "Policy validation passed. No robot interface opened.\n";
++            return 0;
++        } catch (const std::exception& error) {
++            std::cerr << "Policy validation failed: " << error.what() << '\n';
++            return 1;
++        }
++    }
+     StateMachine state_machine(RobotType::Lite3);
+     state_machine.Run();
+     return 0;
+-}
+\ No newline at end of file
++}
+diff --git a/run_policy/lite3_test_policy_runner_onnx.cpp b/run_policy/lite3_test_policy_runner_onnx.cpp
+index 81e43b3..b38b2b6 100644
+--- a/run_policy/lite3_test_policy_runner_onnx.cpp
++++ b/run_policy/lite3_test_policy_runner_onnx.cpp
+@@ -1,221 +1,210 @@
+ /**
+  * @file lite3_test_policy_runner_onnx.cpp
+- * @brief Implementation of Lite3TestPolicyRunnerONNX.
+- *        This is the ONLY file that includes onnxruntime headers, so only
+- *        this translation unit needs to be recompiled when policy logic changes.
+- * @author Bo (Percy) Peng
+- * @version 1.0
+- * @date 2025-08-10
+- *
+- * @copyright Copyright (c) 2025  DeepRobotics
++ * @copyright Copyright (c) 2025 DeepRobotics
+  */
+-
+ #include "lite3_test_policy_runner_onnx.h"
+ 
+-#include <onnxruntime_cxx_api.h>
+-
+ #include "basic_function.hpp"
++#include <onnxruntime_cxx_api.h>
+ 
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstdint>
+ #include <iostream>
+-#include <unordered_map>
+-
+-// ---------------------------------------------------------------------------
+-// OrtImpl — all onnxruntime objects live here, invisible to callers
+-// ---------------------------------------------------------------------------
+-struct Lite3TestPolicyRunnerONNX::OrtImpl {
+-    Ort::Env env;
+-    Ort::SessionOptions session_options;
+-    Ort::MemoryInfo memory_info;
+-    Ort::Session session;
+-
+-    std::vector<const char*> input_names;
+-    std::vector<const char*> output_names;
+-
+-    OrtImpl()
+-        : env(ORT_LOGGING_LEVEL_WARNING, "ONNXPolicy"),
+-          session_options(),
+-          memory_info(Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault)),
+-          session(nullptr) {}
+-};
+-
+-// ---------------------------------------------------------------------------
+-// Constructor / Destructor
+-// ---------------------------------------------------------------------------
+-Lite3TestPolicyRunnerONNX::Lite3TestPolicyRunnerONNX(std::string policy_name)
+-    : PolicyRunnerBase(policy_name),
+-      ort_(std::make_unique<OrtImpl>()),
+-      gravity_direction(0., 0., -1.),
+-      joint_pos_rl(12),
+-      joint_vel_rl(12) {
+-
+-    model_path_ = GetAbsPath() + "/../policy/ppo/policy.onnx";
+-    std::cout << "[ONNX INIT] Loading model: " << model_path_ << std::endl;
+-
+-    ort_->session_options.SetIntraOpNumThreads(1);
+-    ort_->session_options.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
+-    ort_->session = Ort::Session(ort_->env, model_path_.c_str(), ort_->session_options);
+-    std::cout << "[ONNX INIT] Model loaded successfully.\n";
+-
+-    ort_->input_names  = {"obs"};
+-    ort_->output_names = {"actions"};
+-
+-    robot_order = {
+-        "FL_HipX_joint", "FL_HipY_joint", "FL_Knee_joint",
+-        "FR_HipX_joint", "FR_HipY_joint", "FR_Knee_joint",
+-        "HL_HipX_joint", "HL_HipY_joint", "HL_Knee_joint",
+-        "HR_HipX_joint", "HR_HipY_joint", "HR_Knee_joint"};
+-
+-    policy_order = {
+-        "FL_HipX_joint", "FL_HipY_joint", "FL_Knee_joint",
+-        "FR_HipX_joint", "FR_HipY_joint", "FR_Knee_joint",
+-        "HL_HipX_joint", "HL_HipY_joint", "HL_Knee_joint",
+-        "HR_HipX_joint", "HR_HipY_joint", "HR_Knee_joint"};
+-
+-    action_scale_robot = {0.125f, 0.25f, 0.25f,
+-                          0.125f, 0.25f, 0.25f,
+-                          0.125f, 0.25f, 0.25f,
+-                          0.125f, 0.25f, 0.25f};
+-
+-    dof_pos_default_policy.setZero(12);
+-    dof_pos_default_policy << 0.0000, -0.6500, 1.3000,
+-                                  0.0000, -0.6500, 1.3000,
+-                                  0.0000, -0.6500, 1.3000,
+-                                  0.0000, -0.6500, 1.3000;
+-
+-    dof_pos_default_robot.setZero(12);
+-    dof_pos_default_robot << 0.0000, -0.6500, 1.3000,
+-                                  0.0000, -0.6500, 1.3000,
+-                                  0.0000, -0.6500, 1.3000,
+-                                  0.0000, -0.6500, 1.3000;
+-
+-
+-    kp_ = 30. * VecXf::Ones(12);
+-    kd_ =  1. * VecXf::Ones(12);
+-    max_cmd_vel_ << 0.8, 0.8, 0.8;
+-
+-    tmp_action = VecXf(act_dim_);
+-    ra.goal_joint_pos = VecXf::Zero(act_dim_);
+-    ra.goal_joint_vel = VecXf::Zero(act_dim_);
+-    ra.tau_ff         = VecXf::Zero(act_dim_);
+-    ra.kp = kp_;
+-    ra.kd = kd_;
+-
+-    robot2policy_idx = generate_permutation(robot_order, policy_order);
+-    policy2robot_idx = generate_permutation(policy_order, robot_order);
+-    for (int i = 0; i < act_dim_; ++i) {
+-        std::cout << "robot2policy_idx[" << i << "]: " << robot2policy_idx[i] << std::endl;
+-        std::cout << "policy2robot_idx[" << i << "]: " << policy2robot_idx[i] << std::endl;
++#include <stdexcept>
++#include <utility>
++
++namespace {
++constexpr int kJointCount = 12;
++constexpr int kFrameWidth = 49;
++constexpr int kFrameCount = 5;
++constexpr int kInputWidth = kFrameWidth * kFrameCount;
++constexpr unsigned int kGaitTicks = 27;
++constexpr float kStandingThreshold = 0.10f;
++constexpr float kActionScale = 0.25f;
++constexpr float kKp = 20.0f;
++constexpr float kKd = 0.7f;
++constexpr float kMaxForward =
++#if defined(USE_PYBULLET) || defined(USE_MJCPP) || defined(USE_RAISIM)
++    1.0f;
++#else
++    0.8f;
++#endif
++constexpr float kMaxSideOrTurn = 0.8f;
++constexpr float kJoystickDeadZone = 0.04f;
++constexpr float kHeadingMinForward = 0.55f;
++constexpr float kHeadingZero = 0.001f;
++constexpr float kTwoPi = 6.2831853071795864769f;
++constexpr char kInputName[] = "obs_history";
++constexpr char kOutputName[] = "actions";
++
++using JointArray = Eigen::Matrix<float, kJointCount, 1>;
++using Frame = Eigen::Matrix<float, kFrameWidth, 1>;
++using History = Eigen::Matrix<float, kInputWidth, 1>;
++
++// SDK 与训练资产均为 FL、FR、HL、HR，每腿为 HipX、HipY、Knee。
++const JointArray kDefaultPosition = Eigen::Vector3f(0.0f, -1.0f, 1.8f).replicate<4, 1>();
++const JointArray kMinimumPosition = Eigen::Vector3f(-0.523f, -2.67f, 0.524f).replicate<4, 1>();
++const JointArray kMaximumPosition = Eigen::Vector3f(0.523f, 0.314f, 2.792f).replicate<4, 1>();
++
++void CheckTensor(const Ort::TypeInfo& type, int width) {
++    const auto tensor = type.GetTensorTypeAndShapeInfo();
++    const auto shape = tensor.GetShape();
++    if (tensor.GetElementType() != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT ||
++        shape.size() != 2 || (shape[0] != -1 && shape[0] != 1) || shape[1] != width) {
++        throw std::runtime_error("Unexpected Lite3 heading policy tensor shape or element type");
++    }
++}
++}  // namespace
++
++struct Lite3TestPolicyRunnerONNX::Impl {
++    explicit Impl(std::string model_path) : path(std::move(model_path)) {
++        Ort::SessionOptions options;
++        options.SetIntraOpNumThreads(1);
++        options.SetGraphOptimizationLevel(ORT_ENABLE_ALL);
++        session = Ort::Session(env, path.c_str(), options);
++        Ort::AllocatorWithDefaultOptions allocator;
++        if (session.GetInputCount() != 1 || session.GetOutputCount() != 1 ||
++            std::string(session.GetInputNameAllocated(0, allocator).get()) != kInputName ||
++            std::string(session.GetOutputNameAllocated(0, allocator).get()) != kOutputName) {
++            throw std::runtime_error("Unexpected Lite3 heading policy input or output names");
++        }
++        CheckTensor(session.GetInputTypeInfo(0), kInputWidth);
++        CheckTensor(session.GetOutputTypeInfo(0), kJointCount);
++        // 进入 RL 前完成图优化和首次推理。
++        Infer();
+     }
+ 
+-    // Warm-up / sanity check
+-    for (int i = 0; i < 2; ++i) {
+-        VecXf dummy_input = VecXf::Ones(obs_dim_);
+-        std::array<int64_t, 2> input_shape{1, obs_dim_};
+-
+-        Ort::Value input_tensor = Ort::Value::CreateTensor<float>(
+-            ort_->memory_info, dummy_input.data(), obs_dim_,
+-            input_shape.data(), input_shape.size());
+-
+-        auto reaction = ort_->session.Run(
+-            Ort::RunOptions{nullptr},
+-            ort_->input_names.data(), &input_tensor, 1,
+-            ort_->output_names.data(), 1);
+-
+-        std::cout << policy_name_ << " ONNX policy network test success" << std::endl;
++    JointArray Infer() {
++        const std::array<int64_t, 2> shape{1, kInputWidth};
++        auto input = Ort::Value::CreateTensor<float>(
++            memory, history.data(), kInputWidth, shape.data(), shape.size());
++        const char* input_name = kInputName;
++        const char* output_name = kOutputName;
++        auto output = session.Run(Ort::RunOptions{nullptr}, &input_name, &input, 1, &output_name, 1);
++        const auto output_shape = output[0].GetTensorTypeAndShapeInfo().GetShape();
++        if (output_shape.size() != 2 || output_shape[0] != 1 || output_shape[1] != kJointCount) {
++            throw std::runtime_error("Unexpected Lite3 heading policy inference output shape");
++        }
++        const JointArray result = Eigen::Map<const JointArray>(output[0].GetTensorData<float>());
++        if (!result.allFinite()) {
++            throw std::runtime_error("Lite3 heading policy returned non-finite actions");
++        }
++        return result;
+     }
+ 
+-    decimation_ = 12;
++    Ort::Env env{ORT_LOGGING_LEVEL_WARNING, "Lite3C54Straight"};
++    Ort::MemoryInfo memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
++    Ort::Session session{nullptr};
++    std::string path;
++    History history = History::Zero();
++    JointArray previous_action = JointArray::Zero();
++    unsigned int gait_tick = 0;
++    bool first_frame = true;
++    bool heading_active = false;
++    float heading_error = 0.0f;
++    float previous_yaw_rate = 0.0f;
++    float observation_interval = kControlPeriod;
++};
++
++Lite3TestPolicyRunnerONNX::Lite3TestPolicyRunnerONNX(std::string policy_name)
++    : PolicyRunnerBase(std::move(policy_name)),
++      impl_(std::make_unique<Impl>(GetAbsPath() + "/../policy/ppo/lite3_c54_straight_1000.onnx")) {
++    run_cnt_ = 0;
++    decimation_ = 1;
+ }
+ 
+-// The destructor must be defined in the .cpp where OrtImpl is complete.
+ Lite3TestPolicyRunnerONNX::~Lite3TestPolicyRunnerONNX() = default;
+ 
+-// ---------------------------------------------------------------------------
+-// Public interface
+-// ---------------------------------------------------------------------------
+ void Lite3TestPolicyRunnerONNX::DisplayPolicyInfo() {
+-    std::cout << "ONNX policy: " << policy_name_ << "\n";
+-    std::cout << "path: " << model_path_ << "\n";
+-    std::cout << "obs_dim: " << obs_dim_ << ", action_dim: " << act_dim_ << "\n";
++    std::cout << "Lite3 C54 Straight model_1000 | 5 x 49 inputs | 12 outputs | 50 Hz | "
++              << impl_->path << '\n';
+ }
+ 
+ void Lite3TestPolicyRunnerONNX::OnEnter() {
+     run_cnt_ = 0;
+-    current_obs_.setZero(obs_dim_);
+-    std::cout << "[ONNX ENTER] PolicyRunner entered: " << policy_name_ << std::endl;
++    impl_->previous_action.setZero();
++    impl_->gait_tick = 0;
++    impl_->first_frame = true;
++    impl_->heading_active = false;
++    impl_->heading_error = 0.0f;
++    impl_->previous_yaw_rate = 0.0f;
++    impl_->observation_interval = kControlPeriod;
+ }
+ 
+-RobotAction Lite3TestPolicyRunnerONNX::GetRobotAction(const RobotBasicState& ro) {
+-    Vec3f base_omega       = ro.base_omega * omega_scale_;
+-    Vec3f projected_gravity = ro.base_rot_mat.inverse() * gravity_direction;
+-    Vec3f cmd_vel          = ro.cmd_vel_normlized.cwiseProduct(max_cmd_vel_);
++void Lite3TestPolicyRunnerONNX::SkipControlPeriods(double periods) {
++    impl_->observation_interval = static_cast<float>((1.0 + periods) * kControlPeriod);
++    const auto skipped = static_cast<unsigned int>(std::fmod(periods, kGaitTicks));
++    impl_->gait_tick = (impl_->gait_tick + skipped) % kGaitTicks;
++}
+ 
+-    for (int i = 0; i < act_dim_; ++i) {
+-        joint_pos_rl(i) = ro.joint_pos(robot2policy_idx[i]);
+-        joint_vel_rl(i) = ro.joint_vel(robot2policy_idx[i]) * dof_vel_scale_;
++RobotAction Lite3TestPolicyRunnerONNX::GetRobotAction(const RobotBasicState& state) {
++    if (state.joint_pos.size() != kJointCount || state.joint_vel.size() != kJointCount ||
++        !state.cmd_vel_normlized.allFinite() || !state.base_omega.allFinite() ||
++        !state.base_rot_mat.allFinite() || !state.joint_pos.allFinite() || !state.joint_vel.allFinite()) {
++        throw std::runtime_error("Invalid Lite3 joint state or velocity command");
+     }
+-    joint_pos_rl -= dof_pos_default_policy;
+-
+-    current_obs_.setZero(obs_dim_);
+-    current_obs_ << base_omega,
+-                    projected_gravity,
+-                    cmd_vel,
+-                    joint_pos_rl,
+-                    joint_vel_rl,
+-                    last_action;
+-
+-    std::array<int64_t, 2> input_shape{1, obs_dim_};
+-
+-    Ort::Value input_tensor = Ort::Value::CreateTensor<float>(
+-        ort_->memory_info,
+-        current_obs_.data(), current_obs_.size(),
+-        input_shape.data(), input_shape.size());
+-
+-    std::vector<Ort::Value> inputs;
+-    inputs.emplace_back(std::move(input_tensor));
+-
+-    auto output_tensors = ort_->session.Run(
+-        Ort::RunOptions{nullptr},
+-        ort_->input_names.data(), inputs.data(), 1,
+-        ort_->output_names.data(), 1);
+-
+-    float* action_data = output_tensors[0].GetTensorMutableData<float>();
+-    Eigen::Map<Eigen::MatrixXf> act(action_data, act_dim_, 1);
+-    action      = VecXf(act);
+-    last_action = action;
+-
+-    for (int i = 0; i < act_dim_; ++i) {
+-        tmp_action(i)  = action(policy2robot_idx[i]);
+-        tmp_action(i) *= action_scale_robot[i];
++    Vec3f stick = state.cmd_vel_normlized.cwiseMax(-1.0f).cwiseMin(1.0f);
++    for (int axis = 0; axis < stick.size(); ++axis) {
++        if (std::abs(stick[axis]) < kJoystickDeadZone) stick[axis] = 0.0f;
++    }
++    const Vec3f command = stick.cwiseProduct(Vec3f(kMaxForward, kMaxSideOrTurn, kMaxSideOrTurn));
++    const Vec3f gravity_body = state.base_rot_mat.transpose() * Vec3f(0.0f, 0.0f, -1.0f);
++    const float magnitude = std::hypot(command[0], command[1]) + std::abs(command[2]);
++    const float phase = kTwoPi * static_cast<float>(impl_->gait_tick) / kGaitTicks;
++    Eigen::Vector2f gait_phase = Eigen::Vector2f::Zero();
++    if (magnitude > kStandingThreshold) {
++        gait_phase << std::sin(phase), std::cos(phase);
+     }
+-    tmp_action += dof_pos_default_robot;
+ 
+-    ra.goal_joint_pos = tmp_action;
+-    ra.goal_joint_vel = VecXf::Zero(act_dim_);
+-    ra.tau_ff         = VecXf::Zero(act_dim_);
+-    ra.kp = kp_;
+-    ra.kd = kd_;
+-    ++run_cnt_;
++    // Matches heading_task's training/playback observation. Integrate rotation
++    // about world vertical, including during zero-command stance.
++    const bool straight = command[0] >= kHeadingMinForward
++        && command.tail<2>().cwiseAbs().maxCoeff() < kHeadingZero;
++    const bool stand = command.cwiseAbs().maxCoeff() < kHeadingZero;
++    const bool active = straight || stand;
++    const float yaw_rate = -gravity_body.dot(state.base_omega);
++    if (active && impl_->heading_active) {
++        const float next = impl_->heading_error -
++            0.5f * impl_->observation_interval * (impl_->previous_yaw_rate + yaw_rate);
++        impl_->heading_error = std::atan2(std::sin(next), std::cos(next));
++    } else {
++        impl_->heading_error = 0.0f;
++    }
++    impl_->previous_yaw_rate = yaw_rate;
++    impl_->heading_active = active;
++    impl_->observation_interval = kControlPeriod;
++
++    Frame frame;
++    frame << state.base_omega, gravity_body, state.joint_pos - kDefaultPosition,
++        state.joint_vel, impl_->previous_action, command, gait_phase,
++        std::sin(impl_->heading_error), std::cos(impl_->heading_error) - 1.0f;
++    if (!frame.allFinite()) {
++        throw std::runtime_error("Non-finite Lite3 observation");
++    }
+ 
+-    return ra;
+-}
++    // 重置时用首帧填充，随后按时间顺序更新原始观测。
++    if (impl_->first_frame) {
++        impl_->history = frame.replicate<kFrameCount, 1>();
++        impl_->first_frame = false;
++    } else {
++        std::move(impl_->history.data() + kFrameWidth, impl_->history.data() + kInputWidth,
++                  impl_->history.data());
++        impl_->history.tail<kFrameWidth>() = frame;
++    }
++    impl_->previous_action = impl_->Infer();
++    impl_->gait_tick = (impl_->gait_tick + 1) % kGaitTicks;
+ 
+-// ---------------------------------------------------------------------------
+-// Private helpers
+-// ---------------------------------------------------------------------------
+-std::vector<int> Lite3TestPolicyRunnerONNX::generate_permutation(
+-    const std::vector<std::string>& from,
+-    const std::vector<std::string>& to,
+-    int default_index)
+-{
+-    std::unordered_map<std::string, int> idx_map;
+-    for (int i = 0; i < (int)from.size(); ++i)
+-        idx_map[from[i]] = i;
+-
+-    std::vector<int> perm;
+-    for (const auto& name : to) {
+-        auto it = idx_map.find(name);
+-        perm.push_back(it != idx_map.end() ? it->second : default_index);
++    const JointArray target = kDefaultPosition + kActionScale * impl_->previous_action;
++    if (!target.allFinite()) {
++        throw std::runtime_error("Non-finite Lite3 joint target");
+     }
+-    return perm;
++    RobotAction result;
++    result.goal_joint_pos = target.cwiseMax(kMinimumPosition).cwiseMin(kMaximumPosition);
++    result.goal_joint_vel = JointArray::Zero();
++    result.kp = JointArray::Constant(kKp);
++    result.kd = JointArray::Constant(kKd);
++    result.tau_ff = JointArray::Zero();
++    return result;
+ }
+diff --git a/run_policy/lite3_test_policy_runner_onnx.h b/run_policy/lite3_test_policy_runner_onnx.h
+index e488c18..512e9bf 100644
+--- a/run_policy/lite3_test_policy_runner_onnx.h
++++ b/run_policy/lite3_test_policy_runner_onnx.h
+@@ -1,69 +1,27 @@
+ /**
+  * @file lite3_test_policy_runner_onnx.h
+- * @brief Declaration only — Ort types are hidden via PIMPL so including this
+- *        header does NOT pull in onnxruntime headers.  All implementation lives
+- *        in lite3_test_policy_runner_onnx.cpp.
+- * @author Bo (Percy) Peng
+- * @version 1.0
+- * @date 2025-08-10
+- *
+- * @copyright Copyright (c) 2025  DeepRobotics
++ * @copyright Copyright (c) 2025 DeepRobotics
+  */
+-
+ #pragma once
+ 
+ #include "policy_runner_base.hpp"
+ 
+-#include <Eigen/Dense>
+ #include <memory>
+ #include <string>
+-#include <vector>
+-
+-using namespace types;
+ 
+ class Lite3TestPolicyRunnerONNX : public PolicyRunnerBase {
+ public:
++    static constexpr double kControlPeriod = 0.020;
++
+     explicit Lite3TestPolicyRunnerONNX(std::string policy_name);
+-    ~Lite3TestPolicyRunnerONNX();
++    ~Lite3TestPolicyRunnerONNX() override;
+ 
+     void DisplayPolicyInfo() override;
+     void OnEnter() override;
+-    RobotAction GetRobotAction(const RobotBasicState& ro) override;
++    void SkipControlPeriods(double periods);
++    types::RobotAction GetRobotAction(const types::RobotBasicState& state) override;
+ 
+ private:
+-    // Hides all onnxruntime types so callers don't need to include
+-    // onnxruntime_cxx_api.h.
+-    struct OrtImpl;
+-    std::unique_ptr<OrtImpl> ort_;
+-
+-    std::string model_path_;
+-
+-    const int obs_dim_ = 45;
+-    const int act_dim_ = 12;
+-
+-    VecXf current_obs_;
+-    VecXf joint_pos_rl;
+-    VecXf joint_vel_rl;
+-    VecXf last_action, tmp_action, action;
+-
+-    VecXf dof_pos_default_robot, dof_pos_default_policy;
+-    VecXf kp_, kd_;
+-    Vec3f max_cmd_vel_;
+-    Vec3f gravity_direction;
+-
+-    std::vector<int> robot2policy_idx, policy2robot_idx;
+-
+-    float omega_scale_ = 0.25;
+-    float dof_vel_scale_ = 0.05;
+-
+-    std::vector<std::string> robot_order;
+-    std::vector<std::string> policy_order;
+-    std::vector<float> action_scale_robot;
+-
+-    RobotAction ra;
+-
+-    std::vector<int> generate_permutation(
+-        const std::vector<std::string>& from,
+-        const std::vector<std::string>& to,
+-        int default_index = 0);
++    struct Impl;
++    std::unique_ptr<Impl> impl_;
+ };
+diff --git a/state_machine/rl_control_state_onnx.hpp b/state_machine/rl_control_state_onnx.hpp
+index 52b1c9f..a66e3fe 100644
+--- a/state_machine/rl_control_state_onnx.hpp
++++ b/state_machine/rl_control_state_onnx.hpp
+@@ -1,140 +1,134 @@
+ /**
+  * @file rl_control_state_onnx.hpp
+- * @brief rl policy runnning state using onnx
+- * @author Bo (Percy) Peng
+- * @version 1.0
+- * @date 2025-08-10
+- * 
+- * @copyright Copyright (c) 2025  DeepRobotics
+- * 
++ * @copyright Copyright (c) 2025 DeepRobotics
+  */
+-
+-
+-
+-
+ #pragma once
+ 
+ #include "state_base.h"
+-#include "policy_runner_base.hpp"
+ #include "lite3_test_policy_runner_onnx.h"
+ 
++#include <algorithm>
++#include <chrono>
++#include <cmath>
++#include <exception>
++#include <limits>
++#include <utility>
+ 
+-
+-class RLControlStateONNX : public StateBase
+-{
+-private:
+-    RobotBasicState rbs_;
+-    int state_run_cnt_;
+-
+-    std::shared_ptr<PolicyRunnerBase> policy_ptr_;
+-    std::shared_ptr<Lite3TestPolicyRunnerONNX> test_policy_;
+-
+-
+-    
+-    std::thread run_policy_thread_;
+-    bool start_flag_ = true;
+-
+-    float policy_cost_time_ = 1;
+-
+-    void UpdateRobotObservation(){
+-        rbs_.base_rpy     = ri_ptr_->GetImuRpy();
+-        rbs_.base_rot_mat = RpyToRm(rbs_.base_rpy);
+-        rbs_.projected_gravity = RmToProjectedGravity(rbs_.base_rot_mat);
+-        rbs_.base_omega   = ri_ptr_->GetImuOmega();
+-        rbs_.base_acc     = ri_ptr_->GetImuAcc();
+-        rbs_.joint_pos    = ri_ptr_->GetJointPosition();
+-        rbs_.joint_vel    = ri_ptr_->GetJointVelocity();
+-        rbs_.joint_tau    = ri_ptr_->GetJointTorque();
+-        // static Vec3f cmd_vel;
+-        // Vec3f cmd_vel_input = Vec3f(uc_ptr_->GetUserCommand().forward_vel_scale, 
+-        //                             uc_ptr_->GetUserCommand().side_vel_scale, 
+-        //                             uc_ptr_->GetUserCommand().turnning_vel_scale);
+-
+-        // Eigen::Vector3f vel_delta = cmd_vel_input - cmd_vel;
+-        // const Eigen::Vector3f vel_delta_const(0.0015, 0.001, 0.0012);
+-        // for(int i=0;i<3;++i){
+-        //     if(fabs(vel_delta(i)) > vel_delta_const(i)) vel_delta(i) = Sign(vel_delta(i))*vel_delta_const(i);
+-        // }
+-        // cmd_vel+=vel_delta;           
+-        // rbs_.cmd_vel_normlized = cmd_vel;
+-        rbs_.cmd_vel_normlized = Vec3f(uc_ptr_->GetUserCommand().forward_vel_scale, 
+-                                    uc_ptr_->GetUserCommand().side_vel_scale, 
+-                                    uc_ptr_->GetUserCommand().turnning_vel_scale);
+-        
+-    }
+-
+-    void PolicyRunner(){
+-        int run_cnt_record = -1;
+-        while (start_flag_){
+-            
+-            if(state_run_cnt_%policy_ptr_->decimation_ == 0 && state_run_cnt_ != run_cnt_record){
+-                timespec start_timestamp, end_timestamp;
+-                clock_gettime(CLOCK_MONOTONIC,&start_timestamp);
+-                auto ra = policy_ptr_->GetRobotAction(rbs_);
+-                MatXf res = ra.ConvertToMat();
+-                ri_ptr_->SetJointCommand(res); // (current torque, not last torque, video content slip of the tongue)
+-                run_cnt_record = state_run_cnt_;
+-                clock_gettime(CLOCK_MONOTONIC,&end_timestamp);
+-                policy_cost_time_ = (end_timestamp.tv_sec-start_timestamp.tv_sec)*1e3 
+-                                    +(end_timestamp.tv_nsec-start_timestamp.tv_nsec)/1e6;
+-                // std::cout << "cost_time:  " << policy_cost_time_ << " ms\n";
+-            }
+-            std::this_thread::sleep_for(std::chrono::microseconds(100));
+-        }
+-    }
+-
++class RLControlStateONNX : public StateBase {
+ public:
+-    RLControlStateONNX(const RobotType& robot_type, const std::string& state_name, 
+-        std::shared_ptr<ControllerData> data_ptr):StateBase(robot_type, state_name, data_ptr){
+-        std::memset(&rbs_, 0, sizeof(rbs_));
+-        test_policy_ = std::make_shared<Lite3TestPolicyRunnerONNX>("test_onnx");
+-        policy_ptr_ = test_policy_;
+-        if(!policy_ptr_){
+-            std::cerr << "[ERROR] Failed to initialize ONNX policy runner." << std::endl;
+-            exit(0);
+-        }  
+-        policy_ptr_->DisplayPolicyInfo();
+-        }
+-    ~RLControlStateONNX(){}
++    RLControlStateONNX(const RobotType& robot_type, const std::string& state_name,
++                       std::shared_ptr<ControllerData> data_ptr)
++        : StateBase(robot_type, state_name, std::move(data_ptr)), policy_("lite3_c54_straight_1000") {
++        policy_.DisplayPolicyInfo();
++    }
+ 
+-    virtual void OnEnter() {
+-        state_run_cnt_ = -1;
+-        start_flag_ = true;
+-        run_policy_thread_ = std::thread(std::bind(&RLControlStateONNX::PolicyRunner, this));
+-        policy_ptr_->OnEnter();
++    void OnEnter() override {
++        policy_.OnEnter();
++        blend_start_ = ri_ptr_->GetJointCommand();
++        start_time_ = std::numeric_limits<double>::quiet_NaN();
++        fault_ = blend_start_.rows() != 12 || blend_start_.cols() != 5 || !blend_start_.allFinite();
+         StateBase::msfb_.UpdateCurrentState(RobotMotionState::RLControlMode);
+         uc_ptr_->SetMotionStateFeedback(StateBase::msfb_);
+-    };
+-
+-    virtual void OnExit() { 
+-        start_flag_ = false;
+-        run_policy_thread_.join();
+-        state_run_cnt_ = -1;
+     }
+ 
+-    virtual void Run() {
+-        UpdateRobotObservation();
+-        ds_ptr_->InsertScopeData(0, policy_cost_time_);
+-        state_run_cnt_++;
+-    }
++    void OnExit() override {}
+ 
+-    virtual bool LoseControlJudge() {
+-        if(uc_ptr_->GetUserCommand().target_mode == int(RobotMotionState::JointDamping)) return true;
+-        return PostureUnsafeCheck();
++    void Run() override {
++        const auto command = uc_ptr_->GetUserCommand();
++        const Vec3f rpy = ri_ptr_->GetImuRpy();
++        if (fault_ || Unsafe(command, rpy)) {
++            fault_ = true;
++            return;
++        }
++        const double stamp = ri_ptr_->GetInterfaceTimeStamp();
++        if (!std::isfinite(stamp) || (std::isfinite(start_time_) && stamp < last_time_)) {
++            std::cerr << "Lite3 policy stopped: invalid robot timestamp\n";
++            fault_ = true;
++            return;
++        }
++        if (std::isfinite(start_time_) && stamp - last_time_ > kMaxStateGap) {
++            std::cerr << "Lite3 policy stopped: robot state gap exceeded 100 ms\n";
++            fault_ = true;
++            return;
++        }
++        last_time_ = stamp;
++        if (!std::isfinite(start_time_)) {
++            start_time_ = stamp;
++            next_time_ = stamp;
++        }
++        const double lateness = stamp - next_time_ + kTimestampTolerance;
++        if (lateness < 0.0) {
++            return;
++        }
++        // 保留固定周期，丢帧时只基于最新状态推理一次。
++        const double missed = std::floor(lateness / kPeriod);
++        next_time_ += (1.0 + missed) * kPeriod;
++        policy_.SkipControlPeriods(missed);
++        const float blend = static_cast<float>(std::min(1.0, (stamp - start_time_) / kBlendTime));
++        RobotBasicState state;
++        state.base_rot_mat = RpyToRm(rpy);
++        state.base_omega = ri_ptr_->GetImuOmega();
++#if !defined(USE_RAISIM) && !defined(USE_MJCPP) && !defined(USE_PYBULLET)
++        // MotionSDK 上报 deg/s，仿真接口上报 rad/s。
++        state.base_omega *= 0.017453292519943295f;
++#endif
++        state.joint_pos = ri_ptr_->GetJointPosition();
++        state.joint_vel = ri_ptr_->GetJointVelocity();
++        state.cmd_vel_normlized.setZero();
++        if (blend >= 1.0f) {
++            state.cmd_vel_normlized << command.forward_vel_scale, command.side_vel_scale,
++                command.turnning_vel_scale;
++        }
++        try {
++            const auto start = std::chrono::steady_clock::now();
++            auto action = policy_.GetRobotAction(state);
++            const double elapsed = std::chrono::duration<double>(
++                std::chrono::steady_clock::now() - start).count();
++            if (elapsed >= kPeriod) {
++                std::cerr << "Lite3 policy stopped: inference exceeded 20 ms\n";
++                fault_ = true;
++                return;
++            }
++            // 从官方站立控制的最后一条命令过渡到策略目标和增益。
++            if (blend < 1.0f) {
++                action.goal_joint_pos = (1.0f - blend) * blend_start_.col(1) + blend * action.goal_joint_pos;
++                action.kp = (1.0f - blend) * blend_start_.col(0) + blend * action.kp;
++                action.kd = (1.0f - blend) * blend_start_.col(2) + blend * action.kd;
++            }
++            if (Unsafe(uc_ptr_->GetUserCommand(), ri_ptr_->GetImuRpy())) {
++                fault_ = true;
++                return;
++            }
++            ri_ptr_->SetJointCommand(action.ConvertToMat());
++            ds_ptr_->InsertScopeData(0, static_cast<float>(elapsed * 1000.0));
++        } catch (const std::exception& error) {
++            std::cerr << "Lite3 policy stopped: " << error.what() << '\n';
++            fault_ = true;
++        }
+     }
+ 
+-    bool PostureUnsafeCheck(){
+-        Vec3f rpy = ri_ptr_->GetImuRpy();
+-        if(fabs(rpy(0)) > 30./180*M_PI || fabs(rpy(1)) > 45./180*M_PI){
+-            std::cout << "posture value: " << 180./M_PI*rpy.transpose() << std::endl;
+-            return true;
+-        }
+-        return false;
++    bool LoseControlJudge() override {
++        return fault_ || Unsafe(uc_ptr_->GetUserCommand(), ri_ptr_->GetImuRpy());
+     }
+ 
+-    virtual StateName GetNextStateName() {
++    StateName GetNextStateName() override {
+         return StateName::kRLControl;
+     }
+-};
+ 
++private:
++    static bool Unsafe(const UserCommand& command, const Vec3f& rpy) {
++        return command.target_mode == int(RobotMotionState::JointDamping) ||
++            !rpy.allFinite() || std::abs(rpy[0]) > 0.523598776f || std::abs(rpy[1]) > 0.785398163f;
++    }
+ 
++    static constexpr double kPeriod = Lite3TestPolicyRunnerONNX::kControlPeriod;
++    static constexpr double kTimestampTolerance = 1e-8;
++    static constexpr double kBlendTime = 0.8;
++    static constexpr double kMaxStateGap = 0.1;
++    Lite3TestPolicyRunnerONNX policy_;
++    MatXf blend_start_;
++    double start_time_ = std::numeric_limits<double>::quiet_NaN();
++    double next_time_ = 0.0;
++    double last_time_ = 0.0;
++    bool fault_ = false;
++};

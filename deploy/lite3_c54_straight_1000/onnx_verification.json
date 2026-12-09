@@ -1,0 +1,7 @@
+{
+  "runtime": "ONNX Runtime CPU 1.22.0",
+  "cases": 353,
+  "max_absolute_action_error": 3.337860107421875e-06,
+  "max_absolute_target_error_rad": 8.344650268554688e-07,
+  "sha256_onnx": "447a2b3e9bcf947d0218f297a9953f2944ccf2446f5a9a06c90260bc6d89cbf4"
+}

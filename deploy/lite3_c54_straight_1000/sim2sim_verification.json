@@ -1,0 +1,141 @@
+{
+  "mujoco": "3.11.0",
+  "flat": [
+    {
+      "speed_cmd_mps": 0.3,
+      "scene_step_cm": 0.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 1.7104911847670452,
+      "mean_vx_mps": 0.29171110546700796,
+      "cross_track_peak_m": 0.07028433240023432,
+      "roll_ac_rms_deg": 0.10055127106179002,
+      "pitch_ac_rms_deg": 0.07563169568578844,
+      "yaw_peak_deg": 3.7487469899248254,
+      "final_stop_speed_mps": 0.008975554796764797
+    },
+    {
+      "speed_cmd_mps": 0.45,
+      "scene_step_cm": 0.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 2.5973533127169817,
+      "mean_vx_mps": 0.4401422275839534,
+      "cross_track_peak_m": 0.06366370612590336,
+      "roll_ac_rms_deg": 0.11044386018907831,
+      "pitch_ac_rms_deg": 0.116407734587581,
+      "yaw_peak_deg": 1.950756104462812,
+      "final_stop_speed_mps": 0.0055263012877523636
+    },
+    {
+      "speed_cmd_mps": 0.6,
+      "scene_step_cm": 0.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 3.496385695579482,
+      "mean_vx_mps": 0.5876577483473768,
+      "cross_track_peak_m": 0.017256036409213395,
+      "roll_ac_rms_deg": 0.08563828107282746,
+      "pitch_ac_rms_deg": 0.13105690295575986,
+      "yaw_peak_deg": 0.332701928547948,
+      "final_stop_speed_mps": 0.012188442408706215
+    },
+    {
+      "speed_cmd_mps": 0.75,
+      "scene_step_cm": 0.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 4.3899212771943485,
+      "mean_vx_mps": 0.7351712421064837,
+      "cross_track_peak_m": 0.01989234444118769,
+      "roll_ac_rms_deg": 0.1317617468200862,
+      "pitch_ac_rms_deg": 0.179804814474338,
+      "yaw_peak_deg": 0.35357262007278223,
+      "final_stop_speed_mps": 0.011365359521474053
+    },
+    {
+      "speed_cmd_mps": 0.85,
+      "scene_step_cm": 0.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 4.975932968681254,
+      "mean_vx_mps": 0.8321796301504615,
+      "cross_track_peak_m": 0.025595781410647497,
+      "roll_ac_rms_deg": 0.1449096931937968,
+      "pitch_ac_rms_deg": 0.18649234906640297,
+      "yaw_peak_deg": 0.322925640906476,
+      "final_stop_speed_mps": 0.010392640553087036
+    },
+    {
+      "speed_cmd_mps": 1.0,
+      "scene_step_cm": 0.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 5.834941144739278,
+      "mean_vx_mps": 0.9761965384723935,
+      "cross_track_peak_m": 0.011309516015530192,
+      "roll_ac_rms_deg": 0.1867477683064962,
+      "pitch_ac_rms_deg": 0.20058067928661943,
+      "yaw_peak_deg": 0.5749132429542101,
+      "final_stop_speed_mps": 0.01191785666551637
+    }
+  ],
+  "stairs": [
+    {
+      "speed_cmd_mps": 0.75,
+      "scene_step_cm": 15.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 3.7436736562276565,
+      "reached_landing": true,
+      "mean_vx_mps": 0.6482536450303882,
+      "cross_track_peak_m": 0.05528876330072985,
+      "roll_ac_rms_deg": 2.380346711755404,
+      "pitch_ac_rms_deg": 9.447543386173185,
+      "yaw_peak_deg": 3.7403998189167282,
+      "final_stop_speed_mps": 0.010338438733545473
+    },
+    {
+      "speed_cmd_mps": 0.75,
+      "scene_step_cm": 18.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 3.6623119608518864,
+      "reached_landing": true,
+      "mean_vx_mps": 0.6497995244192796,
+      "cross_track_peak_m": 0.10533454394264335,
+      "roll_ac_rms_deg": 2.447830581857107,
+      "pitch_ac_rms_deg": 10.732798503486682,
+      "yaw_peak_deg": 5.622147987464558,
+      "final_stop_speed_mps": 0.011259408643791258
+    },
+    {
+      "speed_cmd_mps": 0.75,
+      "scene_step_cm": 21.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 3.575905170575354,
+      "reached_landing": true,
+      "mean_vx_mps": 0.6450666978195821,
+      "cross_track_peak_m": 0.2796543916850952,
+      "roll_ac_rms_deg": 2.816689910344863,
+      "pitch_ac_rms_deg": 11.627825705205554,
+      "yaw_peak_deg": 5.674862864824462,
+      "final_stop_speed_mps": 0.010984432467689416
+    },
+    {
+      "speed_cmd_mps": 0.75,
+      "scene_step_cm": 24.0,
+      "completed": true,
+      "elapsed_s": 7.999999999999852,
+      "forward_displacement_m": 1.1057419756197298,
+      "reached_landing": false,
+      "mean_vx_mps": 0.13259952076540812,
+      "cross_track_peak_m": 0.12771187785368363,
+      "roll_ac_rms_deg": 7.841974925222701,
+      "pitch_ac_rms_deg": 7.791575074821742,
+      "yaw_peak_deg": 12.341776808970167,
+      "final_stop_speed_mps": 0.07146725209945076
+    }
+  ]
+}
