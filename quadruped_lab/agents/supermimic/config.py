@@ -15,6 +15,7 @@ ELEVATION_ALGO_FIELDS = (
     "elevation_refresh_range", "elevation_edge_shift_m", "elevation_edge_blur_prob",
     "elevation_z_bias_m", "elevation_noise_std_m", "elevation_hole_prob",
     "elevation_dropout_prob", "elevation_odom_xy_drift_m",
+    "elevation_aux_loss_coef", "elevation_vision_lr_scale", "elevation_aux_scan_dim",
 )
 
 
@@ -119,6 +120,9 @@ class SuperMimicConfig:
     elevation_hole_prob: float = 0.08
     elevation_dropout_prob: float = 0.12
     elevation_odom_xy_drift_m: float = 0.015
+    elevation_aux_loss_coef: float = 2.0  # 训练期 TerrainEncoder 重建 77 点干净地形扫描的 MSE 权重。
+    elevation_vision_lr_scale: float = 3.0  # 视觉分支相对本体主干的学习率倍增系数。
+    elevation_aux_scan_dim: int = 77  # 辅助重建目标维度（11x7 真值地形扫描）。
 
     def __post_init__(self):
         for name in ("actor_optimizer", "wm_optimizer"):
@@ -174,6 +178,14 @@ class SuperMimicConfig:
         self.elevation_y_bounds = tuple(float(v) for v in self.elevation_y_bounds)
         self.elevation_refresh_range = tuple(int(v) for v in self.elevation_refresh_range)
         # 构造时校验全部高程图字段，保证网格尺寸与退化参数合法。
+        if (isinstance(self.elevation_aux_loss_coef, bool) or not isinstance(self.elevation_aux_loss_coef, (int, float))
+                or not math.isfinite(self.elevation_aux_loss_coef) or self.elevation_aux_loss_coef < 0.0):
+            raise ValueError("elevation_aux_loss_coef must be finite and nonnegative")
+        if (isinstance(self.elevation_vision_lr_scale, bool) or not isinstance(self.elevation_vision_lr_scale, (int, float))
+                or not math.isfinite(self.elevation_vision_lr_scale) or self.elevation_vision_lr_scale <= 0.0):
+            raise ValueError("elevation_vision_lr_scale must be finite and positive")
+        if isinstance(self.elevation_aux_scan_dim, bool) or not isinstance(self.elevation_aux_scan_dim, int) or self.elevation_aux_scan_dim < 1:
+            raise ValueError("elevation_aux_scan_dim must be a positive integer")
         self.elevation_config()
 
     def elevation_config(self) -> ElevationConfig:

@@ -115,11 +115,25 @@ class Learner:
         # 关闭时沿用原默认自动选择foreach；显式False会改为单张量更新。
         fused = True if self.execution.fused_adam else None
         if kind == "muon_adam":
+            extra_adam = list(module.vision_parameters()) if name == "actor" and getattr(module, "uses_elevation", False) else None
+            extra_scale = cfg.elevation_vision_lr_scale if extra_adam is not None else 1.0
             return MuonAdam(module, [module] if name == "actor" else [module.net], cfg.learning_rate,
                             betas=betas, fused=fused, capturable=capturable, io=name == "actor",
-                            weight_decay=cfg.muon_weight_decay)
+                            weight_decay=cfg.muon_weight_decay,
+                            extra_adam_params=extra_adam, extra_adam_lr_scale=extra_scale)
         parameters = list(module.policy_parameters() if name == "actor" else module.parameters())
-        rate = torch.tensor(cfg.learning_rate, device=parameters[0].device) if capturable else cfg.learning_rate
+        device = parameters[0].device
+        if name == "actor" and getattr(module, "uses_elevation", False):
+            vision_params = list(module.vision_parameters())
+            vision_ids = {id(parameter) for parameter in vision_params}
+            base_params = [parameter for parameter in parameters if id(parameter) not in vision_ids]
+            base_rate = torch.tensor(cfg.learning_rate, device=device) if capturable else cfg.learning_rate
+            vision_rate = (torch.tensor(cfg.learning_rate * cfg.elevation_vision_lr_scale, device=device)
+                           if capturable else cfg.learning_rate * cfg.elevation_vision_lr_scale)
+            groups = [{"params": base_params, "lr": base_rate, "lr_scale": 1.0},
+                      {"params": vision_params, "lr": vision_rate, "lr_scale": cfg.elevation_vision_lr_scale}]
+            return torch.optim.Adam(groups, lr=base_rate, betas=betas, fused=fused, capturable=capturable)
+        rate = torch.tensor(cfg.learning_rate, device=device) if capturable else cfg.learning_rate
         return torch.optim.Adam(parameters, lr=rate, betas=betas, fused=fused, capturable=capturable)
 
     def reset_policy_optimizers(self):
@@ -136,7 +150,7 @@ class Learner:
         start = max(self.ramp_start, self.actor_frozen_until, self.policy_start)
         ramp = min(1.0, max(0.0, iteration - start) / max(1, cfg.actor_ramp_iterations))
         for group in self.actor_optimizer.param_groups:
-            group["lr"] = rate * cfg.actor_lr_scale * ramp
+            group["lr"] = rate * cfg.actor_lr_scale * ramp * group.get("lr_scale", 1.0)
         for optimizer in (self.model_optimizer, self.critic_optimizer):
             for group in optimizer.param_groups:
                 group["lr"] = rate
@@ -220,6 +234,17 @@ class Learner:
                     velocity_error = (velocity - target_velocity).square()
                     velocity_loss = velocity_error.mean()
                     loss = control_loss + cfg.velocity_loss_coef * velocity_loss
+                    terrain_aux_loss = None
+                    if (data.seed_elevation is not None and cfg.elevation_aux_loss_coef > 0.0
+                            and hasattr(self.task, "terrain_scan")):
+                        pred_scan = self.actor.predict_terrain_scan(data.seed_elevation, data.seed_vision_valid)
+                        target_scan = self.task.terrain_scan(part.state).detach()
+                        aux_mask = data.seed_vision_valid
+                        terrain_aux_loss = (
+                            ((pred_scan - target_scan).square().mean(dim=-1, keepdim=True) * aux_mask).sum()
+                            / aux_mask.sum().clamp_min(1.0)
+                        )
+                        loss = loss + cfg.elevation_aux_loss_coef * terrain_aux_loss
                     (loss * weight).backward()
                     feature_batches.append(data.features[:, :-1].flatten(0, 1).detach())
                     target_batches.append(targets.flatten().detach())
@@ -230,6 +255,8 @@ class Learner:
                               "imagination/discounted_reward": data.discounted_reward.detach().mean(),
                               "imagination/bootstrap": data.bootstrap.detach().mean(),
                               "imagination/reward": data.rewards.mean()}
+                    if terrain_aux_loss is not None:
+                        values["terrain_aux_loss"] = terrain_aux_loss.detach()
                     for name, value in values.items():
                         metrics[name] = metrics.get(name, 0) + value * weight
                     del data, targets, loss, control_loss, velocity_loss, velocity_error, velocity, target_velocity, values, part

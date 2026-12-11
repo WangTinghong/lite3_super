@@ -91,6 +91,15 @@ class _DummyTask:
     def surface_height(self, xy: torch.Tensor) -> torch.Tensor:
         return _smooth_stair_surface(xy, tread_width=self.tread_width)
 
+    def terrain_scan(self, state: TaskState) -> torch.Tensor:
+        xs = torch.linspace(-0.42, 0.78, 11, device=state.physical.device)
+        ys = torch.linspace(-0.36, 0.36, 7, device=state.physical.device)
+        grid = torch.stack(torch.meshgrid(xs, ys, indexing="ij"), dim=-1).reshape(-1, 2)
+        pos = self.world_position(state)
+        points = pos[:, None, :2] + grid[None, :, :]
+        relief = (self.surface_height(pos[:, :2])[:, None] - self.surface_height(points)).clamp(-1.2, 1.2)
+        return self.base_height(state)[:, None] + relief
+
     def body_linear_velocity(self, state: TaskState) -> torch.Tensor:
         return state.physical[:, 4:7]
 
@@ -467,6 +476,11 @@ class TestImaginationAndRunnerIntegration(unittest.TestCase):
             metrics = vision_runner.learn(2)
             self.assertEqual(vision_runner.iteration, 2)
             self.assertGreater(len(metrics), 0)
+            self.assertIn("terrain_aux_loss", metrics[-1])
+            self.assertTrue(math.isfinite(float(metrics[-1]["terrain_aux_loss"])))
+            # Vision param group should run at elevated lr_scale.
+            lrs = [float(g["lr"]) for g in vision_runner.learner.actor_optimizer.param_groups]
+            self.assertGreater(max(lrs), min(lrs))
             self.assertGreater(float(vision_runner.actor.actor_vision_proj.weight.detach().abs().max()), 0.0)
             vision_runner.save(vision_ckpt)
 

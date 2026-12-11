@@ -23,16 +23,22 @@ class MuonAdam:
     """
 
     def __init__(self, model: nn.Module, mlps: list[nn.Module], lr: float, *, betas=(0.9, 0.95),
-                 fused: bool | None = True, capturable: bool = False, io: bool = False, weight_decay: float = 0.1):
+                 fused: bool | None = True, capturable: bool = False, io: bool = False, weight_decay: float = 0.1,
+                 extra_adam_params: list[nn.Parameter] | None = None, extra_adam_lr_scale: float = 1.0):
         if not hasattr(torch.optim, "Muon") or _adjust_lr is None or _zeropower_via_newtonschulz is None:
             raise RuntimeError("MuonAdam requires PyTorch with built-in torch.optim.Muon (PyTorch >= 2.9)")
+        extra_ids = {id(parameter) for parameter in (extra_adam_params or ())}
         selected = set()
         for mlp in mlps:
             linears = [layer for layer in mlp.modules() if isinstance(layer, nn.Linear)]
-            selected.update(id(layer.weight) for layer in (linears if io else linears[1:-1]))
+            selected.update(id(layer.weight) for layer in (linears if io else linears[1:-1])
+                            if id(layer.weight) not in extra_ids)
         muon = [parameter for parameter in model.parameters() if id(parameter) in selected]
-        adam = [parameter for parameter in model.parameters() if id(parameter) not in selected and parameter.requires_grad]
-        if not muon or not adam:
+        base_adam = [parameter for parameter in model.parameters()
+                     if id(parameter) not in selected and id(parameter) not in extra_ids and parameter.requires_grad]
+        extra_adam = [parameter for parameter in model.parameters()
+                      if id(parameter) in extra_ids and parameter.requires_grad]
+        if not muon or (not base_adam and not extra_adam):
             raise ValueError("MuonAdam requires both Muon matrices and Adam parameters")
         self.capturable = capturable
         self.device = muon[0].device
@@ -41,7 +47,14 @@ class MuonAdam:
         muon_rate = torch.tensor(float(lr), device=self.device) if capturable else lr
         adam_rate = torch.tensor(float(lr), device=self.device) if capturable else lr
         self.muon = torch.optim.Muon(muon, lr=muon_rate, weight_decay=weight_decay, adjust_lr_fn="match_rms_adamw")
-        self.adam = torch.optim.Adam(adam, lr=adam_rate, betas=betas, fused=fused, capturable=capturable)
+        adam_groups = []
+        if base_adam:
+            adam_groups.append({"params": base_adam, "lr": adam_rate, "lr_scale": 1.0})
+        if extra_adam:
+            extra_rate = (torch.tensor(float(lr * extra_adam_lr_scale), device=self.device)
+                          if capturable else float(lr * extra_adam_lr_scale))
+            adam_groups.append({"params": extra_adam, "lr": extra_rate, "lr_scale": float(extra_adam_lr_scale)})
+        self.adam = torch.optim.Adam(adam_groups, lr=adam_rate, betas=betas, fused=fused, capturable=capturable)
 
     @property
     def param_groups(self):

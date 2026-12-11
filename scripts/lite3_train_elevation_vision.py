@@ -49,8 +49,20 @@ DEFAULT_ELEVATION_SETTINGS = {
     "elevation_z_bias_m": 0.015,
     "elevation_noise_std_m": 0.008,
     "elevation_hole_prob": 0.08,
-    "elevation_dropout_prob": 0.12,
+    "elevation_dropout_prob": 0.08,
     "elevation_odom_xy_drift_m": 0.015,
+    "elevation_aux_loss_coef": 2.0,
+    "elevation_vision_lr_scale": 3.0,
+    "elevation_aux_scan_dim": 77,
+}
+
+VISION_TERRAIN_REWARD_OVERRIDES = {
+    "front_riser_clearance_shortfall": -1.5,
+    "next_tread_front_foot_shortfall": -1.2,
+    "next_tread_body_shortfall": -0.9,
+    "swing_clearance_shortfall": -2.0,
+    "leg_collision": -2.5,
+    "stumble": -0.5,
 }
 
 
@@ -113,10 +125,25 @@ def build_elevation_vision_settings(base_settings: dict, args: argparse.Namespac
     algo["elevation_z_bias_m"] = float(args.z_bias_m)
     algo["elevation_noise_std_m"] = float(args.noise_std_m)
     algo["elevation_hole_prob"] = float(args.hole_prob)
+    algo["elevation_aux_loss_coef"] = float(args.aux_loss_coef)
+    algo["elevation_vision_lr_scale"] = float(args.vision_lr_scale)
+    if args.warmup_iterations is not None:
+        algo["warmup_iterations"] = int(args.warmup_iterations)
     if args.actor_lr_scale is not None:
         algo["actor_lr_scale"] = float(args.actor_lr_scale)
     if args.actor_ramp_iterations is not None:
         algo["actor_ramp_iterations"] = int(args.actor_ramp_iterations)
+    if args.vision_reward_preset == "strong":
+        reward = settings.setdefault("reward", {})
+        scales = reward.setdefault("scales", {})
+        for key, value in VISION_TERRAIN_REWARD_OVERRIDES.items():
+            scales[key] = value
+        reward["front_riser_clearance_margin"] = 0.025
+        reward["front_riser_prelift_s"] = 0.06
+        if "terrain" in settings:
+            settings["terrain"]["max_init_level"] = max(int(settings["terrain"].get("max_init_level", 0)), 5)
+        if "commands" in settings:
+            settings["commands"]["rel_flat_forward_envs"] = min(float(settings["commands"].get("rel_flat_forward_envs", 0.2)), 0.20)
     return settings
 
 
@@ -259,14 +286,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--enable-heading-49", action="store_true",
                         help="兼容 C54 49 维 imu_relative_heading_v1 检查点")
     parser.add_argument("--relax-yaw", action="store_true", help="配合 49 维航向启用平地纠偏偏航松绑")
-    parser.add_argument("--iterations", type=int, default=500, help="目标训练轮次")
-    parser.add_argument("--save-interval", type=int, default=100, help="检查点与 ONNX 保存间隔")
+    parser.add_argument("--iterations", type=int, default=2500, help="目标训练轮次（默认 2500）")
+    parser.add_argument("--save-interval", type=int, default=500, help="检查点与 ONNX 保存间隔")
     parser.add_argument("--log-interval", type=int, default=10)
     parser.add_argument("--num-envs", type=int, default=None)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--experiment-name", default="lite3_elevation_vision")
-    parser.add_argument("--run-name", default="elev31x16_zeroinit")
+    parser.add_argument("--run-name", default="elev31x16_aux_strong")
     parser.add_argument("--log-root", type=Path, default=QUADRUPED_LAB / "logs" / "supermimic")
     parser.add_argument("--disable-sensor-grad", action="store_true", help="关闭想象展开中的高程图位姿可微反传")
     parser.add_argument("--dropout-prob", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_dropout_prob"])
@@ -276,10 +303,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--z-bias-m", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_z_bias_m"])
     parser.add_argument("--noise-std-m", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_noise_std_m"])
     parser.add_argument("--hole-prob", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_hole_prob"])
+    parser.add_argument("--aux-loss-coef", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_aux_loss_coef"],
+                        help="TerrainEncoder 77 点地形扫描重建辅助损失权重")
+    parser.add_argument("--vision-lr-scale", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_vision_lr_scale"],
+                        help="视觉分支独立学习率倍数（默认 3.0）")
+    parser.add_argument("--warmup-iterations", type=int, default=100, help="世界模型预热轮次（热启动默认 100）")
     parser.add_argument("--stair-gait-scale", type=float, default=0.38,
                         help="台阶区域 foot_gait / feet_air_time 缩放因子 (默认 0.38)")
-    parser.add_argument("--actor-lr-scale", type=float, default=None)
-    parser.add_argument("--actor-ramp-iterations", type=int, default=None)
+    parser.add_argument("--actor-lr-scale", type=float, default=2.5, help="Actor 学习率倍率（默认 2.5）")
+    parser.add_argument("--actor-ramp-iterations", type=int, default=100, help="Actor 学习率爬坡轮次（默认 100）")
+    parser.add_argument("--vision-reward-preset", choices=("strong", "keep"), default="strong",
+                        help="strong 强化碰棱/提前抬腿/全难度初始化以驱动策略使用视觉；keep 保留基础配置")
     parser.add_argument("--dry-run-config", action="store_true", help="仅打印合并后的高程视觉配置并退出")
     return parser.parse_args(argv)
 

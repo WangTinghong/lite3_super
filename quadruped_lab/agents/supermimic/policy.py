@@ -231,7 +231,7 @@ class ElevationMoeActor(MoeActor):
 
     uses_elevation: bool = True
     VISION_SUBMODULE_PREFIXES = (
-        "terrain_encoder.", "gate_vision_proj.", "expert_vision_proj.", "actor_vision_proj.",
+        "terrain_encoder.", "gate_vision_proj.", "expert_vision_proj.", "actor_vision_proj.", "terrain_aux_head.",
     )
 
     def __init__(self, spec, config, observation_term_dims):
@@ -269,7 +269,21 @@ class ElevationMoeActor(MoeActor):
         self.gate_vision_proj = nn.Linear(vision_feature_dim, moe_first_hidden, bias=False)
         self.expert_vision_proj = nn.Linear(vision_feature_dim, moe_first_hidden, bias=False)
         self.actor_vision_proj = nn.Linear(vision_feature_dim, actor_first_hidden, bias=False)
+        # 仅训练期使用的地形重建辅助头：从第 1 步起向 TerrainEncoder 提供无衰减几何梯度，不参与 ONNX 前向推理。
+        self.terrain_aux_head = nn.Linear(self.elevation_latent_dim, int(config.elevation_aux_scan_dim))
         self.zero_init_vision_projections()
+
+    def vision_parameters(self):
+        """返回视觉编码器、三条残差投影及辅助头的全部参数，供独立高学习率组优化。"""
+        for module in (self.terrain_encoder, self.gate_vision_proj, self.expert_vision_proj,
+                       self.actor_vision_proj, self.terrain_aux_head):
+            yield from module.parameters()
+
+    def predict_terrain_scan(self, elevation_map: Tensor, vision_valid: Tensor) -> Tensor:
+        """训练辅助任务：由带噪局部高程图重建机器人周围 77 点干净真值地形扫描。"""
+        valid = vision_valid.reshape(-1, 1).to(dtype=elevation_map.dtype).clamp(0.0, 1.0)
+        terrain_latent = self.terrain_encoder(elevation_map, valid)
+        return self.terrain_aux_head(terrain_latent)
 
     @torch.no_grad()
     def zero_init_vision_projections(self) -> None:

@@ -192,6 +192,17 @@ class CudaGraphLearner(Learner):
                 velocity_error = (velocity - target_velocity).square()
                 velocity_loss = velocity_error.mean()
                 loss = control_loss + cfg.velocity_loss_coef * velocity_loss
+                terrain_aux_loss = None
+                if (data.seed_elevation is not None and cfg.elevation_aux_loss_coef > 0.0
+                        and hasattr(self.task, "terrain_scan")):
+                    pred_scan = self.actor.predict_terrain_scan(data.seed_elevation, data.seed_vision_valid)
+                    target_scan = self.task.terrain_scan(part.state).detach()
+                    aux_mask = data.seed_vision_valid
+                    terrain_aux_loss = (
+                        ((pred_scan - target_scan).square().mean(dim=-1, keepdim=True) * aux_mask).sum()
+                        / aux_mask.sum().clamp_min(1.0)
+                    )
+                    loss = loss + cfg.elevation_aux_loss_coef * terrain_aux_loss
                 (loss * weight).backward()
                 feature_batches.append(data.features[:, :-1].flatten(0, 1).detach())
                 target_batches.append(targets.flatten().detach())
@@ -201,6 +212,8 @@ class CudaGraphLearner(Learner):
                           "imagination/discounted_reward": data.discounted_reward.detach().mean(),
                           "imagination/bootstrap": data.bootstrap.detach().mean(),
                           "imagination/reward": data.rewards.mean()}
+                if terrain_aux_loss is not None:
+                    values["terrain_aux_loss"] = terrain_aux_loss.detach()
                 for name, value in values.items():
                     metrics[name] = metrics.get(name, 0) + value * weight
                 del data, targets, loss, control_loss, velocity_loss, velocity_error, velocity, target_velocity, values, part

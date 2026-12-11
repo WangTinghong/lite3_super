@@ -207,32 +207,30 @@ def _make_onnx_runner(actor, onnx_path: Path):
 
 
 def _place_on_terrain(env, family: str | None, level: int | None, start_x: float) -> None:
-    adapter = env.adapter
-    tmap = adapter.map
     if family is None:
         return
+    from src.tasks.locomotion.go2_supermimic.rl.transition_adapter import Go2TransitionAdapter
+
+    adapter = env.adapter
+    tmap = adapter.map
     if family not in tmap.family_names:
         raise ValueError(f"Unknown terrain '{family}'. Available: {', '.join(tmap.family_names)}")
     col = tmap.family_names.index(family)
     row = 0 if level is None else int(level)
     if not 0 <= row < tmap.rows:
         raise ValueError(f"Level must be in [0, {tmap.rows - 1}]")
-    origin = tmap.origins[row, col]
-    adapter.terrain_curriculum.family_ids[:] = col
-    adapter.terrain_curriculum.levels[:] = row
-    root_pose = adapter.robot.data.root_link_pose_w.clone()
-    root_pose[:, 0] = origin[0] + start_x
-    root_pose[:, 1] = origin[1]
-    ground_z = adapter.task.surface_height(root_pose[:, :2])
-    root_pose[:, 2] = ground_z + adapter.cfg.init_state.pos[2]
-    root_pose[:, 3:7] = torch.tensor([1.0, 0.0, 0.0, 0.0], device=root_pose.device, dtype=root_pose.dtype)
-    adapter.robot.write_root_pose_to_sim(root_pose)
-    adapter.robot.write_root_velocity_to_sim(torch.zeros_like(adapter.robot.data.root_link_vel_w))
-    adapter.raw_env.sim.forward()
-    adapter._state = adapter._read_state(adapter._state)
-    frame = adapter.task.observe(adapter.get_state(), noisy=False)
-    env._observation = frame
-    env._history = frame.unsqueeze(1).repeat(1, adapter.task.spec.history_length, 1)
+
+    def fixed_origins(ids):
+        adapter.terrain_curriculum.family_ids[ids] = col
+        adapter.terrain_curriculum.levels[ids] = row
+        Go2TransitionAdapter._set_origins(adapter, ids)
+
+    adapter._set_origins = fixed_origins
+    pose = adapter.raw_env.event_manager.get_term_cfg("reset_root").params["pose_range"]
+    pose.update(x=(start_x, start_x), y=(0.0, 0.0), yaw=(0.0, 0.0))
+    env.set_command_provider(None)
+    adapter.set_play_commands(IDLE_COMMAND)
+    env.reset()
 
 
 def run_keyboard_viewer(env, actor, *, onnx_path: Path | None, speed: float, render_fps: float,
