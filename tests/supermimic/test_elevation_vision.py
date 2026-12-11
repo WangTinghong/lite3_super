@@ -573,6 +573,22 @@ class TestExportAndTrainingHelpers(unittest.TestCase):
         act = play_kb.damping_action_for_state(joint_offset, scales)
         self.assertTrue(torch.allclose(act * scales, joint_offset, atol=1e-6))
 
+        # CPU bilinear elevation sampler and PPM heatmap rendering
+        import numpy as np
+        h_grid = np.zeros((100, 100), dtype=np.float32)
+        h_grid[:, 55:] = 0.15
+        local_xy = ElevationConfig(enabled=True).make_local_grid().numpy().astype(np.float32)
+        elev_map, rel_terr = play_kb.sample_elevation_cpu(
+            np.array([0.0, 0.0, 0.30], dtype=np.float32), 0.0, h_grid, (-1.0, -1.0), 0.02, local_xy,
+        )
+        self.assertEqual(elev_map.shape, (31, 16))
+        self.assertEqual(rel_terr.shape, (31, 16))
+        self.assertGreater(float(rel_terr[-1, 8]), 0.10)
+        ppm_on = play_kb.render_elevation_ppm(rel_terr, vision_enabled=True, scale=7)
+        ppm_off = play_kb.render_elevation_ppm(rel_terr, vision_enabled=False, scale=7)
+        self.assertTrue(ppm_on.startswith(b"P6 112 217 255\n"))
+        self.assertEqual(len(ppm_on), len(ppm_off))
+
 
 if __name__ == "__main__":
     unittest.main()
