@@ -251,7 +251,7 @@ def stair_vision_training_hooks(*, stair_gait_scale: float = 0.38,
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Lite3 局部高程图视觉 SuperMimic 训练入口")
-    parser.add_argument("--task", default="Mjlab-Velocity-Rough-Go2-SuperMimic")
+    parser.add_argument("--task", default="Lite3-SuperMimic-Rough")
     parser.add_argument("--resume", type=Path, default=None, help="盲走 C54/A_fix 或已有视觉检查点 (.pt)")
     parser.add_argument("--task-config", type=Path, default=None, help="基础 task_config.json（缺省时取 resume 同目录）")
     parser.add_argument("--continue-run", action="store_true", help="续跑已有视觉检查点（保留迭代计数）")
