@@ -13,6 +13,7 @@ import torch
 from mjlab.managers.command_manager import NullCommandManager
 from mjlab.utils.wrappers import VideoRecorder
 
+from agents.supermimic.elevation import ElevationStream
 from agents.supermimic.interfaces import append_history
 from src.config.go2.go2_reference_supermimic_config import Go2ReferenceCfg
 
@@ -241,10 +242,18 @@ def make_playback(task_id, *, checkpoint_file=None, agent="trained", num_envs=No
             _restore_curriculum(adapter, source.checkpoint)
         env = SuperMimicPlayEnv(adapter)
         env.reset()
+        elevation_stream = (
+            ElevationStream(adapter.task, model.elevation_config, device=adapter.device)
+            if model is not None and getattr(model, "uses_elevation", False) else None
+        )
 
         @torch.no_grad()
         def policy(observations):
             if model is not None:
+                if elevation_stream is not None:
+                    elev_map = elevation_stream.sample_clean(adapter.get_state(), sensor_grad=False)
+                    valid = torch.ones((elev_map.shape[0], 1), device=elev_map.device, dtype=elev_map.dtype)
+                    return model(observations["history"], elev_map, valid)
                 return model(observations["history"])
             shape = (adapter.num_envs, adapter.task.spec.action_dim)
             if agent == "zero":

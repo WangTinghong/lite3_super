@@ -31,7 +31,8 @@ def apply_settings(target, values: dict, prefix: str = "", *, replace_mappings: 
         current = getattr(target, name)
         # 兼容既有BaseConfig快照中的空方法元数据，不覆盖实际实例方法。
         if callable(current):
-            if not prefix and name in ("init_member_classes", "to_dict") and value == {}:
+            if value == {} and ((not prefix and name in ("init_member_classes", "to_dict"))
+                                or (prefix == "algo" and name == "elevation_config")):
                 continue
             raise ValueError(f"Task configuration field is not writable: {path}")
         if hasattr(current, "__dict__"):

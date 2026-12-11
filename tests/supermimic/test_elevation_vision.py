@@ -32,6 +32,7 @@ from agents.supermimic.interfaces import AlgorithmSpec, EnvStep, TaskState
 from agents.supermimic.optim import MuonAdam
 from agents.supermimic.policy import ElevationMoeActor, MoeActor, make_actor
 from agents.supermimic.runner import SuperMimicRunner
+import lite3_play_elevation_keyboard as play_kb
 import lite3_train_elevation_vision as train_vision
 
 
@@ -518,6 +519,45 @@ class TestExportAndTrainingHelpers(unittest.TestCase):
         jam = train_vision.back_riser_jam_penalty(foot_x, foot_z, contact, edges, treads)
         self.assertAlmostEqual(float(jam[0]), 0.0, places=5)
         self.assertGreater(float(jam[1]), 0.3)
+
+    def test_keyboard_control_state_and_damping_action(self):
+        refreshes = []
+        kb = play_kb.KeyboardControlState(None, 0.75, lambda: refreshes.append(1), vision_enabled=True)
+        self.assertEqual(kb.command, (0.0, 0.0, 0.0))
+
+        # W/S/A/D/Q/E direction control
+        kb.handle_key_press("w")
+        kb.handle_key_press("a")
+        kb.handle_key_press("q")
+        self.assertEqual(kb.command, (0.75, play_kb.LATERAL_SPEED, play_kb.TURN_RATE))
+        kb.handle_key_release("w")
+        kb.handle_key_press("s")
+        kb.handle_key_release("a")
+        kb.handle_key_press("d")
+        kb.handle_key_release("q")
+        kb.handle_key_press("e")
+        self.assertEqual(kb.command, (-0.75, -play_kb.LATERAL_SPEED, -play_kb.TURN_RATE))
+
+        # R toggles damping mode: clears motion & zeroes command; pressing R again exits damping
+        kb.handle_key_press("r")
+        self.assertTrue(kb.damping)
+        self.assertEqual(kb.command, (0.0, 0.0, 0.0))
+        kb.handle_key_release("r")
+        kb.handle_key_press("w")
+        self.assertEqual(kb.command, (0.0, 0.0, 0.0))  # ignored while damped
+        kb.handle_key_release("w")
+        kb.handle_key_press("r")
+        self.assertFalse(kb.damping)
+
+        # Space queues TOGGLE_PAUSE
+        kb.handle_key_press("space")
+        self.assertIn("TOGGLE_PAUSE", kb.actions)
+
+        # Damping action matches current joint offset so q_target == q_joint -> pure -Kd*dq
+        joint_offset = torch.tensor([[0.10, -0.25, 0.50] * 4])
+        scales = torch.full((12,), 0.25)
+        act = play_kb.damping_action_for_state(joint_offset, scales)
+        self.assertTrue(torch.allclose(act * scales, joint_offset, atol=1e-6))
 
 
 if __name__ == "__main__":

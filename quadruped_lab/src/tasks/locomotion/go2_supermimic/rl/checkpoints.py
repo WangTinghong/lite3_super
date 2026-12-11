@@ -14,6 +14,7 @@ from pathlib import Path
 import torch
 
 from agents.supermimic.config import SuperMimicConfig
+from agents.supermimic.interfaces import SUPPORTED_MODEL_IDS
 from agents.supermimic.policy import make_actor
 from src.config.go2.go2_reference_supermimic_config import Go2ReferenceCfg
 
@@ -60,7 +61,7 @@ def load_playback_source(task_id: str, checkpoint_file: str | Path) -> PlaybackS
         raise ValueError("Playback task terrain mode differs from the saved configuration")
     # 与训练保持相同的可信文件约定；只把所需策略装配到目标设备。
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
-    if not isinstance(checkpoint, dict) or checkpoint.get("format") != "supermimic_moe_velocity_v1":
+    if not isinstance(checkpoint, dict) or checkpoint.get("format") not in SUPPORTED_MODEL_IDS:
         raise ValueError("Incompatible SuperMimic checkpoint format")
     task_metadata = checkpoint.get("go2_task")
     if (not isinstance(task_metadata, dict) or not isinstance(task_metadata.get("curriculum"), dict)
