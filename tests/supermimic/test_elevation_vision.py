@@ -491,6 +491,20 @@ class TestImaginationAndRunnerIntegration(unittest.TestCase):
 
 
 class TestExportAndTrainingHelpers(unittest.TestCase):
+    def test_matched_map_sources_differ_only_in_availability(self):
+        configs = []
+        for source in ("blind", "oracle"):
+            args = train_vision.parse_args(["--training-map-source", source, "--vision-reward-preset", "keep"])
+            settings = train_vision.build_elevation_vision_settings({"reward": {"scales": {"stumble": -0.2}}}, args)
+            self.assertEqual(settings["reward"]["scales"]["stumble"], -0.2)
+            configs.append(settings["algo"])
+        blind, oracle = configs
+        self.assertEqual(blind.pop("elevation_dropout_prob"), 1.0)
+        self.assertEqual(oracle.pop("elevation_dropout_prob"), 0.0)
+        self.assertEqual(blind, oracle)
+        self.assertEqual(oracle["elevation_aux_loss_coef"], 0.0)
+        self.assertEqual(oracle["elevation_refresh_range"], [1, 1])
+
     def test_prepare_policy_metadata_for_elevation_actor(self):
         task = _DummyTask(observation_dim=49, model_id="supermimic_moe_elevation_v1")
         cfg = _small_config(elevation_enabled=True)

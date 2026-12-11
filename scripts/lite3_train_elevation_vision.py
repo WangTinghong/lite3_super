@@ -127,6 +127,19 @@ def build_elevation_vision_settings(base_settings: dict, args: argparse.Namespac
     algo["elevation_hole_prob"] = float(args.hole_prob)
     algo["elevation_aux_loss_coef"] = float(args.aux_loss_coef)
     algo["elevation_vision_lr_scale"] = float(args.vision_lr_scale)
+    if args.training_map_source in ("blind", "oracle"):
+        # 同构消融仅改变地图是否可用，移除地图随机化和地形重建监督。
+        algo.update(
+            elevation_refresh_range=[1, 1],
+            elevation_edge_shift_m=0.0,
+            elevation_edge_blur_prob=0.0,
+            elevation_z_bias_m=0.0,
+            elevation_noise_std_m=0.0,
+            elevation_hole_prob=0.0,
+            elevation_odom_xy_drift_m=0.0,
+            elevation_dropout_prob=float(args.training_map_source == "blind"),
+            elevation_aux_loss_coef=0.0,
+        )
     if args.warmup_iterations is not None:
         algo["warmup_iterations"] = int(args.warmup_iterations)
     if args.actor_lr_scale is not None:
@@ -296,6 +309,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--run-name", default="elev31x16_aux_strong")
     parser.add_argument("--log-root", type=Path, default=QUADRUPED_LAB / "logs" / "supermimic")
     parser.add_argument("--disable-sensor-grad", action="store_true", help="关闭想象展开中的高程图位姿可微反传")
+    parser.add_argument("--training-map-source", choices=("blind", "oracle", "perturbed"), default="perturbed",
+                        help="同构空图对照、仿真真值高程图或带传感退化的仿真高程图")
     parser.add_argument("--dropout-prob", type=float, default=DEFAULT_ELEVATION_SETTINGS["elevation_dropout_prob"])
     parser.add_argument("--refresh-min", type=int, default=DEFAULT_ELEVATION_SETTINGS["elevation_refresh_range"][0])
     parser.add_argument("--refresh-max", type=int, default=DEFAULT_ELEVATION_SETTINGS["elevation_refresh_range"][1])
@@ -335,6 +350,7 @@ def main(argv: list[str] | None = None) -> int:
     from src.tasks.locomotion.go2_supermimic.config.train_cfg import SuperMimicTrainConfig
     from src.tasks.locomotion.go2_supermimic.rl.training import launch_training
 
+    print(f"[INFO] Training map source: {args.training_map_source}", flush=True)
     with TemporaryDirectory(prefix="lite3_elev_cfg_") as tmp_dir:
         cfg_path = Path(tmp_dir) / "elevation_task_config.json"
         cfg_path.write_text(json.dumps({"config": merged}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

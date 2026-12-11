@@ -229,7 +229,9 @@ class ElevationStream:
         else:
             edge_mode = torch.zeros((batch, 1, 1), device=device, dtype=dtype)
             blur_weight = torch.zeros((batch, 1, 1), device=device, dtype=dtype)
-        if noisy and cfg.dropout_prob > 0.0:
+        if noisy and cfg.dropout_prob == 1.0:
+            vision_valid = torch.zeros((batch, 1), device=device, dtype=dtype)
+        elif noisy and cfg.dropout_prob > 0.0:
             vision_valid = (torch.rand((batch, 1), device=device, dtype=dtype) >= cfg.dropout_prob).to(dtype)
         else:
             vision_valid = torch.ones((batch, 1), device=device, dtype=dtype)

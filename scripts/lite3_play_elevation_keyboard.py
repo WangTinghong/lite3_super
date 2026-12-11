@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026-2027 zh
-"""在完整 60 块 Lite3 训练地形中，以原生 C MuJoCo 引擎 1.00x 实时运行视觉/盲走双窗口键盘仿真。
+"""在完整 60 块 Lite3 训练地形中运行原生 MuJoCo 双窗口键盘仿真。
 
 特性：
-  1. 原生 C MuJoCo (mujoco.mj_step) + 1 线程 ONNXRuntime + CPU 双线性高程图采样：
-     单步耗时约 2.5 ms（< 20 ms 预算），在 GPUFree VNC 环境下也能稳稳跑满 Actual RT = 1.00x。
+  1. 原生 C MuJoCo (mujoco.mj_step) + 1 线程 ONNXRuntime。高程图可来自仿真真值或前视机载深度相机，
+     仿真以 1.00x 为目标，显示实测实时倍率。
   2. 独立置顶键盘控制窗口内嵌实时 31x16 局部高程图热力图小窗（上=前方 +0.84m，下=后方 -0.36m，
      蓝=低落差，绿=平地，黄/红=前方高台阶），并标出机身中心与前进方向。
   3. 完整沿用全部 10 类 × 6 级 = 60 块训练地形（flat / box_random_grid / pyramid_stairs_0..3 /
@@ -23,16 +23,19 @@
 用法示例：
   python3 scripts/lite3_play_elevation_keyboard.py /path/to/model_2500.pt --onnx /path/to/policy.onnx
   python3 scripts/lite3_play_elevation_keyboard.py /path/to/model_2500.pt --terrain pyramid_stairs_inv_1 --level 5 --start-x 0.575
+  python3 scripts/lite3_play_elevation_keyboard.py /path/to/model_2500.pt --map-source depth --speed 0.75
 """
 
 from __future__ import annotations
 
 import argparse
 from contextlib import ExitStack
+from dataclasses import dataclass
 import math
 from pathlib import Path
 import sys
 from time import perf_counter, sleep
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -56,6 +59,91 @@ LATERAL_SPEED = 0.30
 TURN_RATE = 0.55
 IDLE_COMMAND = (0.0, 0.0, 0.0)
 PASSIVE_DAMPING_KD = 2.0
+DEPTH_CAMERA_NAME = "elevation_depth"
+
+
+@dataclass(frozen=True)
+class DepthCameraMount:
+    """机身系安装位置和俯视角，供仿真快速核对视野覆盖。"""
+
+    position: tuple[float, float, float]
+    pitch_deg: float
+    fovy_deg: float
+    rate_hz: float
+    width: int = 96
+    height: int = 64
+
+    def add_camera(self, spec) -> None:
+        angle = math.radians(self.pitch_deg)
+        spec.body("base").add_camera(
+            name=DEPTH_CAMERA_NAME,
+            pos=self.position,
+            xyaxes=(0.0, -1.0, 0.0, math.sin(angle), 0.0, math.cos(angle)),
+            fovy=self.fovy_deg,
+        )
+
+
+class NativeDepthElevation:
+    """从相机像素射线测量深度，将最近帧投影到当前航向系。"""
+
+    def __init__(self, model, mount: DepthCameraMount, config):
+        from src.tasks.locomotion.go1_depth.sensors.depth_camera import camera_intrinsics
+
+        self.model = model
+        self.camera_id = model.camera(f"robot/{DEPTH_CAMERA_NAME}").id
+        self.period = 1.0 / mount.rate_hz
+        self.config = config
+        self.intrinsics = camera_intrinsics(model, self.camera_id, mount.width, mount.height).numpy()
+        self.shape = (mount.height, mount.width)
+        self.ray_count = mount.height * mount.width
+        rows, cols = np.indices(self.shape, dtype=np.float64)
+        pixels = np.stack((cols, rows, np.ones_like(rows)), axis=-1).reshape(-1, 3)
+        # 保留射线 z=1，交点参数直接对应光轴深度（米）。
+        self.optical_rays = np.linalg.solve(self.intrinsics, pixels.T).T
+        self.depth_buffer = np.empty(self.ray_count, dtype=np.float64)
+        self.hit_ids = np.empty(self.ray_count, dtype=np.int32)
+        self.optical_pose = np.eye(4)
+        # Lite3 的自碰撞件与网格位于组 1 和 2，地形位于组 0。
+        self.geom_groups = np.array([1, 0, 0, 0, 0, 0], dtype=np.uint8)
+        self.reset()
+
+    def reset(self) -> None:
+        self.captured_at = None
+        self.next_capture = -math.inf
+        self.coverage = 0.0
+        self.valid = False
+        self.age = math.inf
+        self.frames = 0
+
+    def observe(self, data, base_pos, yaw):
+        import mujoco
+        from src.tasks.locomotion.go2_supermimic.mdp.depth_elevation import prepare_policy_map, project_depth
+
+        now = float(data.time)
+        if now + 1e-8 >= self.next_capture:
+            # mj_step 后的积分位置可能比上一轮派生相机位姿多一个子步。
+            mujoco.mj_camlight(self.model, data)
+            self.optical_pose[:3, :3] = data.cam_xmat[self.camera_id].reshape(3, 3) * (1.0, -1.0, -1.0)
+            self.optical_pose[:3, 3] = data.cam_xpos[self.camera_id]
+            rays = np.ascontiguousarray(self.optical_rays @ self.optical_pose[:3, :3].T).reshape(-1)
+            mujoco.mj_multiRay(self.model, data, data.cam_xpos[self.camera_id], rays, self.geom_groups,
+                               True, -1, self.hit_ids, self.depth_buffer, None, self.ray_count, 3.0)
+            scheduled = now if self.captured_at is None else self.next_capture
+            periods = math.floor((now - scheduled + 1e-8) / self.period) + 1
+            self.next_capture = scheduled + periods * self.period
+            self.captured_at = now
+            self.frames += 1
+        projected, observed = project_depth(
+            self.depth_buffer.reshape(self.shape), self.intrinsics, self.optical_pose, base_pos, yaw,
+            x_bounds=self.config.x_bounds, y_bounds=self.config.y_bounds,
+            resolution=self.config.resolution_m, height_clip=self.config.height_clip_m,
+        )
+        self.age = max(0.0, now - self.captured_at)
+        self.coverage = float(observed.mean())
+        elevation, valid = prepare_policy_map(projected, observed, age_s=self.age)
+        self.valid = bool(valid)
+        # 颜色以名义机身离地高度为零点，未知区域不绘制为已观测地面。
+        return elevation, 0.30 - projected
 
 
 def compute_keyboard_command(directions: set[str], speed: float, *, damping: bool = False,
@@ -161,8 +249,10 @@ def render_elevation_ppm(relative_terrain: np.ndarray, *, vision_enabled: bool =
     # 图像行 0 在顶部 -> 反转 ix；图像列 0 在左侧 -> 反转 iy 使 +Y(左) 在左。
     oriented = relative_terrain[::-1, ::-1]
     if vision_enabled:
-        norm = (oriented + range_m) / (2.0 * range_m)
+        observed = np.isfinite(oriented)
+        norm = (np.where(observed, oriented, 0.0) + range_m) / (2.0 * range_m)
         rgb = _height_colormap(norm)
+        rgb[~observed] = 58
     else:
         rgb = np.full((*oriented.shape, 3), 58, dtype=np.uint8)
     upscaled = np.repeat(np.repeat(rgb, scale, axis=0), scale, axis=1)
@@ -238,7 +328,7 @@ class KeyboardControlState:
             print(f"[INFO] Mode switched to: {'DAMPING (R)' if self.damping else 'RL WALK'}", flush=True)
         elif key == "v":
             self.vision_enabled = not self.vision_enabled
-            print(f"[INFO] Elevation vision: {'ON (vision_valid=1)' if self.vision_enabled else 'OFF (blind fallback)'}", flush=True)
+            print(f"[INFO] Elevation vision: {'ON' if self.vision_enabled else 'OFF (blind fallback)'}", flush=True)
         elif key in ("backspace", "delete"):
             self.damping = False
             self.paused = False
@@ -385,7 +475,8 @@ class FastPolicyRunner:
         return self.last_action
 
 
-def _extract_native_scene(ckpt_path: Path, *, has_heading_49: bool, build_device: str):
+def _extract_native_scene(ckpt_path: Path, *, has_heading_49: bool, build_device: str,
+                          depth_mount: DepthCameraMount | None = None):
     """构建完整 60 块训练地形的原生 MuJoCo MjModel、CPU 高度栅格与策略权重，随后释放 GPU 环境。"""
     from lite3_train_elevation_vision import heading_task_49
     from src.tasks.locomotion.go2_supermimic.rl.checkpoints import build_playback_policy, load_playback_source
@@ -394,6 +485,17 @@ def _extract_native_scene(ckpt_path: Path, *, has_heading_49: bool, build_device
     with ExitStack() as stack:
         if has_heading_49:
             stack.enter_context(heading_task_49(train=False))
+        if depth_mount is not None:
+            from src.assets.robots.lite3 import lite3
+
+            original_get_spec = lite3.get_spec
+
+            def add_depth_camera(**kwargs):
+                spec = original_get_spec(**kwargs)
+                depth_mount.add_camera(spec)
+                return spec
+
+            stack.enter_context(patch.object(lite3, "get_spec", add_depth_camera))
         env, _ = make_playback(
             "Lite3-SuperMimic-Rough",
             checkpoint_file=ckpt_path,
@@ -469,9 +571,12 @@ def _step_native_control(
     damping: bool,
     vision_enabled: bool,
     substeps: int,
+    depth_stream: NativeDepthElevation | None = None,
 ) -> tuple[np.ndarray | None, np.ndarray | None]:
     import mujoco
 
+    if depth_stream is not None:
+        mujoco.mj_kinematics(mj_model, mj_data)
     xmat = mj_data.xmat[root_id].reshape(3, 3)
     gravity = (-xmat[2]).astype(np.float32)
     omega = mj_data.qvel[3:6].astype(np.float32)
@@ -481,7 +586,10 @@ def _step_native_control(
     dq = mj_data.qvel[6:18].astype(np.float32)
 
     elev_map = rel_terrain = None
-    if policy.uses_elevation and local_grid_xy is not None:
+    if depth_stream is not None:
+        elev_map, rel_terrain = depth_stream.observe(mj_data, base_pos, yaw)
+        vision_enabled = vision_enabled and depth_stream.valid
+    elif policy.uses_elevation and local_grid_xy is not None:
         elev_map, rel_terrain = sample_elevation_cpu(
             base_pos, yaw, height_grid, surface_origin, surface_res, local_grid_xy, height_clip_m,
         )
@@ -523,6 +631,7 @@ def run_native_dual_window(
     height_clip_m: float,
     speed: float,
     render_fps: float,
+    depth_stream: NativeDepthElevation | None = None,
 ) -> None:
     import tkinter as tk
     import mujoco
@@ -573,7 +682,9 @@ def run_native_dual_window(
     # 右侧内嵌实时 31x16 局部高程图热力图小窗
     right_col = tk.Frame(main_frame, padx=12)
     right_col.pack(side="right", anchor="n")
-    tk.Label(right_col, text="局部高程图 [31x16 @ 4cm] (上=前方 +X)", font=("monospace", 9, "bold")).pack(anchor="center")
+    source_title = "相机深度" if depth_stream is not None else "仿真真值"
+    tk.Label(right_col, text=f"{source_title}高程图 [{grid_h}×{grid_w}] (上=前方 +X)",
+             font=("monospace", 9, "bold")).pack(anchor="center")
     canvas = tk.Canvas(right_col, width=canvas_w, height=canvas_h, bg="#1e293b", highlightthickness=1, highlightbackground="#64748b")
     canvas.pack(pady=3)
     elev_stats_label = tk.Label(right_col, text="蓝=-25cm  绿=平地  红=+25cm", font=("monospace", 9))
@@ -592,6 +703,14 @@ def run_native_dual_window(
     render_fps_measured = float(render_fps)
     measured_vx = 0.0
     measured_wz = 0.0
+
+    def vision_status() -> str:
+        if not uses_elevation or not keys.vision_enabled:
+            return "BLIND"
+        if depth_stream is None:
+            return "ORACLE"
+        state = "DEPTH" if depth_stream.valid else "DEPTH / BLIND FALLBACK"
+        return f"{state} {depth_stream.coverage:.0%}"
 
     def draw_heatmap() -> None:
         if closed:
@@ -614,9 +733,14 @@ def run_native_dual_window(
         else:
             canvas.itemconfigure(img_item[0], image=photo)
         canvas.itemconfigure(overlay_items[-1], text="" if (uses_elevation and keys.vision_enabled) else "VISION OFF\n(盲走模式)")
-        min_cm = float(rel.min() * 100.0)
-        max_cm = float(rel.max() * 100.0)
-        elev_stats_label.configure(text=f"高差: {min_cm:+.1f} ~ {max_cm:+.1f} cm (蓝低/绿平/红高)")
+        known = rel[np.isfinite(rel)]
+        if depth_stream is not None and depth_stream.captured_at is not None:
+            label = f"覆盖 {depth_stream.coverage:.0%} | 帧龄 {depth_stream.age * 1000:.0f} ms（灰色未知）"
+        elif known.size:
+            label = f"高差: {known.min()*100:+.1f} ~ {known.max()*100:+.1f} cm (蓝低/绿平/红高)"
+        else:
+            label = "等待有效深度帧"
+        elev_stats_label.configure(text=label)
 
     def refresh_ui() -> None:
         if closed:
@@ -627,12 +751,8 @@ def run_native_dual_window(
             mode_text, color = "状态: DAMPING (阻尼模式 - R恢复)", "#dc2626"
         else:
             mode_text, color = "状态: RL WALK (正常行走控制)", "#15803d"
-        vision_text = (
-            ("视觉: ON" if keys.vision_enabled else "视觉: OFF(盲走)")
-            if uses_elevation else "视觉: 盲走"
-        )
         vx, vy, wz = keys.command
-        mode_label.configure(text=f"{mode_text} | {vision_text}", fg=color)
+        mode_label.configure(text=f"{mode_text} | {vision_status()}", fg=color)
         cmd_label.configure(
             text=f"指令: Vx={vx:+.2f}  Vy={vy:+.2f}  Wz={wz:+.2f}  (步速档 {keys.speed:.2f} m/s)\n"
                  f"实测: Vx={measured_vx:+.2f} m/s   Wz={measured_wz:+.2f} rad/s"
@@ -685,6 +805,8 @@ def run_native_dual_window(
                 if act_name == "RESET":
                     _reset_mujoco_data(mj_model, mj_data, spawn_pos, policy.q0)
                     policy.reset()
+                    if depth_stream is not None:
+                        depth_stream.reset()
                     next_step = perf_counter()
                     rt_window_start = next_step
                     rt_window_steps = 0
@@ -696,14 +818,14 @@ def run_native_dual_window(
                 rt_window_start = now
                 rt_window_steps = 0
             else:
-                # 最多每帧补齐 3 步，避免单次 VNC 渲染抖动拖垮实时倍率，稳定锁定 Actual RT = 1.00x
+                # 限制连续补步，避免渲染卡顿后长时间阻塞界面。
                 steps_this_tick = 0
                 while now >= next_step and steps_this_tick < 3:
                     _, rel = _step_native_control(
                         mj_model, mj_data, root_id, q_lo, q_hi, policy,
                         height_grid, surface_origin, surface_res, local_grid_xy, height_clip_m,
                         keys.command, damping=keys.damping, vision_enabled=keys.vision_enabled,
-                        substeps=substeps,
+                        substeps=substeps, depth_stream=depth_stream,
                     )
                     if rel is not None:
                         latest_rel_terrain[0] = rel
@@ -720,7 +842,7 @@ def run_native_dual_window(
                     if now >= next_hud:
                         next_hud = now + hud_period
                         status_str = "PAUSED" if keys.paused else ("DAMPING" if keys.damping else "RUNNING")
-                        vis_str = ("ON [31x16]" if keys.vision_enabled else "OFF [BLIND]") if uses_elevation else "BLIND"
+                        vis_str = vision_status()
                         left_txt = "Step\nStatus\nTarget RT\nActual RT\nVision"
                         right_txt = f"{total_steps}\n{status_str}\n1.00x\n{actual_rt:.2f}x ({render_fps_measured:.0f} FPS)\n{vis_str}"
                         viewer.set_texts([(
@@ -758,14 +880,20 @@ def run_native_dual_window(
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Lite3 视觉高程图全地形 1.0x 实时 MuJoCo 双窗口键盘仿真")
+    parser = argparse.ArgumentParser(description="Lite3 视觉高程图全地形 MuJoCo 双窗口键盘仿真")
     parser.add_argument("checkpoint", type=Path, help="训练检查点路径（同目录需含 task_config.json），例如 model_2500.pt")
     parser.add_argument("--onnx", type=Path, default=None, help="可选：使用导出的三输入 policy.onnx 推理（单线程 <0.3ms）")
     parser.add_argument("--speed", type=float, default=0.75, help="初始前向步速 (m/s，默认 0.75)")
     parser.add_argument("--terrain", default=None, help="可选：初始出生所在地形名（地图仍包含全部 60 块训练地形）")
     parser.add_argument("--level", type=int, default=None, help="可选：初始出生所在地形难度等级 (0..5)")
     parser.add_argument("--start-x", type=float, default=0.575, help="可选：初始地块内 X 偏移 (m，默认 0.575)")
-    parser.add_argument("--render-fps", type=float, default=25.0, help="MuJoCo 渲染帧率（物理恒定 50Hz 1.00x 实时）")
+    parser.add_argument("--render-fps", type=float, default=25.0, help="MuJoCo 渲染帧率（物理目标实时倍率 1.00x）")
+    parser.add_argument("--map-source", choices=("oracle", "depth"), default="oracle", help="策略高程图来源")
+    parser.add_argument("--depth-position", type=float, nargs=3, metavar=("X", "Y", "Z"),
+                        default=(0.26, 0.0, 0.055), help="相机机身系安装位置（米）")
+    parser.add_argument("--depth-pitch", type=float, default=40.0, help="相机向下俯角（度）")
+    parser.add_argument("--depth-fovy", type=float, default=75.0, help="相机垂直视场（度）")
+    parser.add_argument("--depth-rate", type=float, default=10.0, help="相机刷新频率（Hz）")
     parser.add_argument("--device", default="cuda:0", help="构建地形模型时的设备（仿真主循环自动运行原生 C MuJoCo）")
     parser.add_argument("--list-terrains", action="store_true", help="打印完整训练地图中的所有地形名称并退出")
     parser.add_argument("--check-only", action="store_true", help="无界面自检：验证原生 C 闭环速度 (RT)、爬阶表现与热力图渲染")
@@ -779,9 +907,16 @@ def main(argv: list[str] | None = None) -> int:
     ckpt_path = args.checkpoint.expanduser().resolve()
     ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     has_heading_49 = str(ckpt.get("spec", {}).get("semantic_id", "")).endswith(":imu_relative_heading_v1")
+    depth_mount = None
+    if args.map_source == "depth" and not args.list_terrains:
+        if not (all(math.isfinite(value) for value in args.depth_position)
+                and 0.0 < args.depth_pitch < 90.0 and 0.0 < args.depth_fovy < 180.0
+                and 5.0 <= args.depth_rate <= 50.0):
+            raise ValueError("Invalid depth camera mount, field of view or rate (5–50 Hz)")
+        depth_mount = DepthCameraMount(tuple(args.depth_position), args.depth_pitch, args.depth_fovy, args.depth_rate)
 
     mj_model, actor, cfg, origins, tile_size, families, height_grid, surface_origin, surface_res = (
-        _extract_native_scene(ckpt_path, has_heading_49=has_heading_49, build_device=args.device)
+        _extract_native_scene(ckpt_path, has_heading_49=has_heading_49, build_device=args.device, depth_mount=depth_mount)
     )
     if args.list_terrains:
         print("Available terrains in full map:")
@@ -794,6 +929,8 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(actor, "uses_elevation", False):
         local_grid_xy = actor.elevation_config.make_local_grid(device="cpu").numpy().astype(np.float32)
         height_clip_m = float(actor.elevation_config.height_clip_m)
+    elif depth_mount is not None:
+        raise ValueError("--map-source depth requires an elevation-policy checkpoint")
 
     policy = FastPolicyRunner(
         actor, cfg,
@@ -805,6 +942,15 @@ def main(argv: list[str] | None = None) -> int:
         float(cfg.init_state.pos[2]), height_grid, surface_origin, surface_res,
     )
     print(f"[INFO] Native C MuJoCo ready: {len(families)} terrain families x {origins.shape[0]} levels | Spawn: {spawn_label}", flush=True)
+
+    depth_stream = None
+    if depth_mount is not None:
+        print(
+            f"[INFO] Depth camera: {depth_mount.width}x{depth_mount.height} at {depth_mount.rate_hz:g} Hz, "
+            f"body position {depth_mount.position} m, down {depth_mount.pitch_deg:g} deg, "
+            f"vertical field of view {depth_mount.fovy_deg:g} deg", flush=True,
+        )
+        depth_stream = NativeDepthElevation(mj_model, depth_mount, actor.elevation_config)
 
     if args.check_only:
         import mujoco
@@ -819,26 +965,33 @@ def main(argv: list[str] | None = None) -> int:
         x0, z0 = float(mj_data.qpos[0]), float(mj_data.qpos[2])
         t0 = perf_counter()
         rel_last = None
+        depth_valid_steps = 0
         for step in range(250):
-            _, rel = _step_native_control(
+            _, rel_last = _step_native_control(
                 mj_model, mj_data, root_id, q_lo, q_hi, policy,
                 height_grid, surface_origin, surface_res, local_grid_xy, height_clip_m,
                 (args.speed, 0.0, 0.0), damping=(step >= 230), vision_enabled=True, substeps=substeps,
+                depth_stream=depth_stream,
             )
-            rel_last = rel
+            depth_valid_steps += int(depth_stream is not None and depth_stream.valid)
         wall = perf_counter() - t0
+        if depth_stream is not None and depth_valid_steps == 0:
+            raise RuntimeError("Depth camera yielded no usable map during check-only rollout")
         max_rt = (250 * policy.dt) / max(wall, 1e-6)
-        ppm = render_elevation_ppm(rel_last, vision_enabled=True, scale=7)
+        ppm_bytes = len(render_elevation_ppm(rel_last, scale=7)) if rel_last is not None else 0
         print(
-            f"[INFO] Check-only PASSED: 250 steps (5.0s sim) in {wall:.3f}s -> Max RT = {max_rt:.2f}x (paced 1.00x guaranteed!), "
-            f"dx={float(mj_data.qpos[0]) - x0:+.2f}m, dz={float(mj_data.qpos[2]) - z0:+.2f}m, ppm_bytes={len(ppm)}",
-            flush=True,
+            f"[INFO] Check-only PASSED: 250 steps ({250 * policy.dt:g}s sim) in {wall:.3f}s, "
+            f"unpaced RT {max_rt:.2f}x, dx={float(mj_data.qpos[0]) - x0:+.2f}m, "
+            f"dz={float(mj_data.qpos[2]) - z0:+.2f}m, ppm_bytes={ppm_bytes}", flush=True,
         )
+        if depth_stream is not None:
+            print(f"[INFO] Depth frames={depth_stream.frames}, usable maps={depth_valid_steps}/250 steps", flush=True)
         return 0
 
     run_native_dual_window(
         mj_model, policy, cfg, origins, tile_size, families, height_grid, surface_origin, surface_res, spawn_pos,
         local_grid_xy=local_grid_xy, height_clip_m=height_clip_m, speed=args.speed, render_fps=args.render_fps,
+        depth_stream=depth_stream,
     )
     return 0
 
