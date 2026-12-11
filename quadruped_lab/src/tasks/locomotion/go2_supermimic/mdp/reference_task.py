@@ -9,7 +9,7 @@ import math
 import torch
 from torch import Tensor
 
-from agents.supermimic.config import RUNNER_RUNTIME_FIELDS
+from agents.supermimic.config import ELEVATION_ALGO_FIELDS, RUNNER_RUNTIME_FIELDS
 from agents.supermimic.interfaces import AlgorithmSpec, TaskState
 from src.assets.robots.lite3.constants import LEGACY_SHANK_COLLISION_RADIUS_M
 
@@ -106,11 +106,13 @@ class Go2ReferenceTaskModel:
         self.semantic_hash = hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
         version = "v7" if self.him_rewards else "v6" if self.leg_collision else "v5" if self.force_rewards else "v4"
         flat_commands = cfg.commands.rel_pure_side_envs or cfg.commands.rel_flat_forward_envs
+        self.elevation_config = cfg.algo.elevation_config()
+        model_id = "supermimic_moe_elevation_v1" if self.elevation_config.enabled else "supermimic_moe_velocity_v1"
         self.spec = AlgorithmSpec(self.physical_dim + 4, self.physical_dim - 45, 12, sum(self.observation_term_dims),
                                   cfg.env.num_critic_obs, CONTEXT_DIM + int(bool(flat_commands)),
                                   self.memory_dim, 3,
                                   f"lite3_reference_velocity_{version}_residual_fk_v1:" + self.semantic_hash,
-                                  model_id="supermimic_moe_velocity_v1")
+                                  model_id=model_id)
 
     def _semantic_config(self) -> dict:
         """以当前任务配置建立语义指纹，运行时预算不改变任务定义。"""
@@ -178,6 +180,9 @@ class Go2ReferenceTaskModel:
         # 优化器类型在算法恢复边界核对，不改变旧策略的任务／部署语义。
         for name in ("actor_optimizer", "wm_optimizer", "muon_weight_decay"):
             config["algo"].pop(name)
+        if not self.cfg.algo.elevation_enabled:
+            for name in ELEVATION_ALGO_FIELDS:
+                config["algo"].pop(name, None)
         return config
 
     # ---------- 真实状态与坐标 ----------

@@ -1,6 +1,8 @@
 # Copyright (c) 2026-2027 zh
 """内容：导出含混合专家编码器、双路归一化及动作网络的独立策略。"""
 
+from __future__ import annotations
+
 from copy import deepcopy
 import json
 import os
@@ -31,14 +33,17 @@ def _prepare_policy(actor, iteration, metadata):
     for normalizer in module.policy_normalizers():
         if (normalizer.var < 0).any() or normalizer.count <= 0:
             raise ValueError("Invalid policy normalization statistics")
+    uses_elevation = bool(getattr(module, "uses_elevation", False))
     encoder = {"type": "moe", "experts": module.encoder.moe.experts.expert_num,
                "latent_dim": module.latent_dim, "velocity_dim": module.velocity_dim,
                "output_dim": module.latent_dim + module.velocity_dim,
-               "gate_input": "normalized_history", "latent_normalization": "l2_after_mixture",
+               "gate_input": "normalized_history_plus_terrain_residual" if uses_elevation else "normalized_history",
+               "latent_normalization": "l2_after_mixture",
                "velocity": {"frame": "body", "components": ["vx", "vy", "vz"], "units": "m/s",
                             "time": "current", "normalization": "none"}}
     information = {
-        **(metadata or {}), "format": "supermimic_moe_velocity_policy_v1",
+        **(metadata or {}),
+        "format": "supermimic_moe_elevation_policy_v1" if uses_elevation else "supermimic_moe_velocity_policy_v1",
         "iteration": iteration,
         "input_name": "obs_history", "output_name": "actions", "dtype": "float32",
         "source_network_precision": source_precision, "export_network_precision": "fp32",
@@ -53,6 +58,27 @@ def _prepare_policy(actor, iteration, metadata):
         "actor_input_dim": module.latent_dim + module.velocity_dim + module.observation_dim,
         "encoder": encoder,
     }
+    if uses_elevation:
+        elev_cfg = module.elevation_config
+        information["input_names"] = ["obs_history", "elevation_map", "vision_valid"]
+        information["input_shapes"] = {
+            "obs_history": [None, module.history_length * module.observation_dim],
+            "elevation_map": [None, elev_cfg.grid_x, elev_cfg.grid_y],
+            "vision_valid": [None, 1],
+        }
+        information["elevation"] = {
+            "frame": "body_yaw",
+            "x_bounds_m": list(elev_cfg.x_bounds),
+            "y_bounds_m": list(elev_cfg.y_bounds),
+            "resolution_m": elev_cfg.resolution_m,
+            "grid_shape": list(elev_cfg.grid_shape),
+            "num_points": elev_cfg.num_points,
+            "latent_dim": elev_cfg.latent_dim,
+            "height_clip_m": elev_cfg.height_clip_m,
+            "height_convention": "base_z_minus_surface_z_meters",
+            "fusion": "zero_init_residual_router_experts_actor",
+            "blind_fallback_contract": "vision_valid=0 strictly recovers proprioceptive MoE backbone",
+        }
     return module, information
 
 
@@ -60,10 +86,28 @@ def _write_onnx(module, path, information):
     """把完整策略与元数据写入尚未发布的ONNX文件。"""
     import onnx
 
-    torch.onnx.export(module, (torch.zeros(1, module.history_length * module.observation_dim),),
+    if bool(getattr(module, "uses_elevation", False)):
+        elev_cfg = module.elevation_config
+        sample_inputs = (
+            torch.zeros(1, module.history_length * module.observation_dim),
+            torch.zeros(1, elev_cfg.grid_x, elev_cfg.grid_y),
+            torch.ones(1, 1),
+        )
+        input_names = ["obs_history", "elevation_map", "vision_valid"]
+        dynamic_axes = {
+            "obs_history": {0: "batch"},
+            "elevation_map": {0: "batch"},
+            "vision_valid": {0: "batch"},
+            "actions": {0: "batch"},
+        }
+    else:
+        sample_inputs = (torch.zeros(1, module.history_length * module.observation_dim),)
+        input_names = ["obs_history"]
+        dynamic_axes = {"obs_history": {0: "batch"}, "actions": {0: "batch"}}
+    torch.onnx.export(module, sample_inputs,
                       str(path), export_params=True, opset_version=18, dynamo=False,
-                      input_names=["obs_history"], output_names=["actions"], external_data=False,
-                      dynamic_axes={"obs_history": {0: "batch"}, "actions": {0: "batch"}})
+                      input_names=input_names, output_names=["actions"], external_data=False,
+                      dynamic_axes=dynamic_axes)
     model = onnx.load(path)
     for name, value in information.items():
         field = model.metadata_props.add()

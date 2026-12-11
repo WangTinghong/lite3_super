@@ -13,7 +13,7 @@ import torch
 
 from agents.supermimic.config import SuperMimicConfig
 from agents.supermimic.export import export_policy
-from agents.supermimic.interfaces import AlgorithmSpec
+from agents.supermimic.interfaces import SUPPORTED_MODEL_IDS, AlgorithmSpec
 from agents.supermimic.policy import make_actor
 
 from ..config.loading import apply_settings, configuration_for_settings, read_settings
@@ -78,7 +78,7 @@ def deployment_metadata(cfg, *, spec_hash: str, algorithm) -> dict:
 
 def checkpoint_actor(checkpoint: dict):
     """只从检查点装配actor；部署不分任务策略之外的世界模型与critic。"""
-    if not isinstance(checkpoint, dict) or checkpoint.get("format") != "supermimic_moe_velocity_v1":
+    if not isinstance(checkpoint, dict) or checkpoint.get("format") not in SUPPORTED_MODEL_IDS:
         raise ValueError("Incompatible SuperMimic velocity-policy checkpoint format")
     if not isinstance(checkpoint.get("config"), dict) or not isinstance(checkpoint.get("spec"), dict):
         raise ValueError("Checkpoint is missing the algorithm configuration or task specification")
@@ -90,12 +90,17 @@ def checkpoint_actor(checkpoint: dict):
     if checkpoint["format"] != spec.model_id:
         raise ValueError("Checkpoint format differs from the policy model identifier")
     algorithm = SuperMimicConfig(**checkpoint["config"])
-    if spec.observation_dim not in (45, 47):
+    if spec.observation_dim not in (45, 47, 49):
         raise ValueError(f"Unsupported Go2 policy observation dimension: {spec.observation_dim}")
     if spec.history_length != 5:
         raise ValueError(f"Unsupported Go2 policy history length: {spec.history_length}")
-    # 相位开关决定末尾两列；离线策略装配不创建仿真器。
-    terms = Go2ReferenceTaskModel.observation_term_dims + ((2,) if spec.observation_dim == 47 else ())
+    # 相位及可选相对航向开关决定末尾附加列；离线策略装配不创建仿真器。
+    extra = ()
+    if spec.observation_dim == 47:
+        extra = (2,)
+    elif spec.observation_dim == 49:
+        extra = (2, 2)
+    terms = Go2ReferenceTaskModel.observation_term_dims + extra
     actor = make_actor(spec, algorithm, terms)
     actor.load_state_dict(checkpoint["actor"], strict=True)
     return actor.eval().requires_grad_(False), algorithm
@@ -107,7 +112,7 @@ def export_checkpoint(checkpoint_path: str | Path, directory: str | Path, *, ite
     if not path.is_file():
         raise FileNotFoundError(f"Checkpoint file not found: {path}")
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
-    if not isinstance(checkpoint, dict) or checkpoint.get("format") != "supermimic_moe_velocity_v1":
+    if not isinstance(checkpoint, dict) or checkpoint.get("format") not in SUPPORTED_MODEL_IDS:
         raise ValueError(f"Not a SuperMimic checkpoint: {path}")
     execution = checkpoint.get("execution", {})
     if not isinstance(execution, dict):
@@ -125,10 +130,12 @@ def export_checkpoint(checkpoint_path: str | Path, directory: str | Path, *, ite
     if json.loads(snapshot_path.read_text(encoding="utf-8")).get("spec_hash") != checkpoint.get("spec_hash"):
         raise ValueError("Checkpoint and task snapshot metadata mismatch")
     expected_width = 47 if cfg.experiment.actor_phase else 45
+    has_heading = checkpoint["spec"]["semantic_id"].endswith(":imu_relative_heading_v1")
+    if has_heading:
+        expected_width += 2
     if (checkpoint["spec"]["observation_dim"] != expected_width
-            or cfg.env.num_observations != expected_width
-            or checkpoint["spec"]["history_length"] != cfg.env.num_obs_history
-            or cfg.env.num_obs != expected_width * cfg.env.num_obs_history):
+            or cfg.env.num_observations not in (expected_width, expected_width - (2 if has_heading else 0))
+            or checkpoint["spec"]["history_length"] != cfg.env.num_obs_history):
         raise ValueError("Checkpoint observation layout differs from the saved task configuration")
     actor, algorithm = checkpoint_actor(checkpoint)
     iteration = checkpoint["iteration"] if iteration is None else iteration

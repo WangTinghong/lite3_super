@@ -17,6 +17,7 @@ from .interfaces import append_history
 from .logging import TrainingLogger
 from .buffer import Replay, Window, WindowArchive
 from .config import ExecutionConfig, SuperMimicConfig
+from .elevation import ElevationStream
 from .exploration import stratified_collection_mask
 from .learner import Learner
 from .metrics import EpisodeWindow, MetricWindow, ModelMetrics, read_metrics
@@ -80,6 +81,10 @@ class SuperMimicRunner:
         self.deterministic_collection_mask = stratified_collection_mask(collection_groups, cfg.collect_det_frac)
         self.actor = make_actor(self.spec, cfg, self.task.observation_term_dims).to(self.device)
         self.policy = self.actor
+        self._uses_elevation = bool(getattr(self.actor, "uses_elevation", False))
+        self._elevation_stream = (ElevationStream(self.task, self.actor.elevation_config, device=self.device)
+                                  if self._uses_elevation else None)
+        self._elevation_state = None
         self.model = self._make_world_model().to(self.device)
         self.critic = Critic(self.spec.privileged_dim, cfg.critic_hidden).to(self.device)
         self.model.use_bf16 = self.execution.wm_bf16
@@ -173,6 +178,10 @@ class SuperMimicRunner:
         self._collect_step_accumulator = 0.0
         frame = self.task.observe(self.current, noisy=True)
         self.history = frame[:, None].repeat(1, self.spec.history_length, 1)
+        self._elevation_state = (
+            self._elevation_stream.init_state(self.current, noisy=True, randomize_phase=False, sensor_grad=False)
+            if self._uses_elevation else None
+        )
         self.episode_returns.zero_()
         self.episode_lengths.zero_()
         self.completed_episodes.clear()
@@ -198,7 +207,11 @@ class SuperMimicRunner:
         statistics_finite = torch.ones((), dtype=torch.bool, device=self.device)
         for _ in range(steps):
             observation = self.history[:, -1]
-            action = self._override_actions(self.actor(self.history), self.history, observation)
+            policy_action = (
+                self.actor(self.history, self._elevation_state.latched_map, self._elevation_state.vision_valid)
+                if self._uses_elevation else self.actor(self.history)
+            )
+            action = self._override_actions(policy_action, self.history, observation)
             noise = cfg.action_noise * torch.randn_like(action)
             noise.masked_fill_(self.deterministic_collection_mask[:, None], 0)
             action = action + noise
@@ -233,6 +246,9 @@ class SuperMimicRunner:
             frame = self.task.observe(result.next_state, noisy=True)
             history = append_history(self.history, frame)
             self.history = torch.where(done[:, None, None], frame[:, None].expand_as(history), history)
+            if self._uses_elevation:
+                self._elevation_state = self._elevation_stream.step_collection(
+                    result.next_state, self._elevation_state, done, noisy=True)
             if self.driver is not None or self.expert is not None:
                 self._reset_drivers(done)
             self.current = result.next_state.detached_clone()
@@ -520,7 +536,12 @@ class SuperMimicRunner:
         网络结构变化时保留当前任务定义，重建相应网络并应用参考重预热排期。
         """
         data = torch.load(path, map_location=self.device, weights_only=False)
-        if data.get("format") != self.spec.model_id:
+        blind_to_elevation = (
+            not continue_run
+            and self.spec.model_id == "supermimic_moe_elevation_v1"
+            and data.get("format") == "supermimic_moe_velocity_v1"
+        )
+        if data.get("format") != self.spec.model_id and not blind_to_elevation:
             raise ValueError("SuperMimic checkpoint format or task specification mismatch")
         saved_config = SuperMimicConfig(**data["config"])
         if continue_run and saved_config.collect_det_frac != self.config.collect_det_frac:
@@ -531,7 +552,10 @@ class SuperMimicRunner:
             _validate_network_state(state)
             current = getattr(self, name).state_dict()
             same[name] = set(current) == set(state) and all(current[key].shape == state[key].shape for key in current)
-        if not same["actor"]:
+        if blind_to_elevation:
+            if not self.actor.can_warm_start_from_blind(data["actor"]):
+                raise ValueError("Blind actor checkpoint cannot warm-start this ElevationMoeActor observation or architecture")
+        elif not same["actor"]:
             raise ValueError("Actor shape changed: no warm start is defined for this observation or architecture")
         saved_learner = data.get("learner", {})
         # 在写入任何网络参数前核对实际要恢复的优化器，避免跨类型的部分恢复。
@@ -550,7 +574,11 @@ class SuperMimicRunner:
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError("Invalid checkpoint training counters")
             counters[name] = value
-        self.actor.load_state_dict(data["actor"])
+        if blind_to_elevation:
+            self.actor.load_blind_state_dict(data["actor"])
+            print("Warm-started ElevationMoeActor from blind checkpoint (zero-init vision residuals)", flush=True)
+        else:
+            self.actor.load_state_dict(data["actor"])
         if same["model"]:
             self.model.load_state_dict(data["world_model"])
         same["critic"] = same["critic"] and not reset_critic
@@ -574,7 +602,7 @@ class SuperMimicRunner:
             print(f"Critic re-initialised; actor frozen until iteration {self.learner.actor_frozen_until}", flush=True)
         for name, value in counters.items():
             setattr(self, name, value)
-        self.current = self.history = None
+        self.current = self.history = self._elevation_state = None
         # 与指定参考一致，恢复进程重新开始采集相位，物理与回放同时重置。
         self._collect_step_accumulator = 0.0
         self.replay.clear()

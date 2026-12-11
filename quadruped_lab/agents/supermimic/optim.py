@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import torch
 from torch import nn
-from torch.optim._muon import _adjust_lr, _zeropower_via_newtonschulz
+try:
+    from torch.optim._muon import _adjust_lr, _zeropower_via_newtonschulz
+except ImportError:
+    _adjust_lr = None
+    _zeropower_via_newtonschulz = None
 
 
 class MuonAdam:
@@ -20,6 +24,8 @@ class MuonAdam:
 
     def __init__(self, model: nn.Module, mlps: list[nn.Module], lr: float, *, betas=(0.9, 0.95),
                  fused: bool | None = True, capturable: bool = False, io: bool = False, weight_decay: float = 0.1):
+        if not hasattr(torch.optim, "Muon") or _adjust_lr is None or _zeropower_via_newtonschulz is None:
+            raise RuntimeError("MuonAdam requires PyTorch with built-in torch.optim.Muon (PyTorch >= 2.9)")
         selected = set()
         for mlp in mlps:
             linears = [layer for layer in mlp.modules() if isinstance(layer, nn.Linear)]

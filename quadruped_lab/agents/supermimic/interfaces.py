@@ -14,6 +14,9 @@ import torch
 from torch import Tensor
 
 
+SUPPORTED_MODEL_IDS = ("supermimic_moe_velocity_v1", "supermimic_moe_elevation_v1")
+
+
 @dataclass(frozen=True)
 class AlgorithmSpec:
     """维度之外，semantic_id必须标识坐标系、布局、动作及任务语义。"""
@@ -35,7 +38,7 @@ class AlgorithmSpec:
                     self.observation_dim, self.privileged_dim, self.history_length)
         if any(value <= 0 for value in positive) or min(self.context_dim, self.memory_dim, self.command_dim) < 0:
             raise ValueError("Invalid algorithm dimensions")
-        if not self.semantic_id or self.model_id != "supermimic_moe_velocity_v1":
+        if not self.semantic_id or self.model_id not in SUPPORTED_MODEL_IDS:
             raise ValueError("Unsupported or missing algorithm semantic identifier")
 
     @property

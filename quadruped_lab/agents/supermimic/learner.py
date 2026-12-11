@@ -1,6 +1,8 @@
 # Copyright (c) 2026-2027 zh
 """内容：拟合物理模型与价值目标，以想象回报和真实速度监督更新策略。"""
 
+from __future__ import annotations
+
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 import math
@@ -212,7 +214,8 @@ class Learner:
                     data = self.imagination.rollout(part)
                     targets = self.imagination.lambda_returns(data)
                     control_loss = -data.objective.mean()
-                    _, velocity = self.actor.encode(part.history)
+                    _, velocity = (self.actor.encode(part.history, data.seed_elevation, data.seed_vision_valid)
+                                   if data.seed_elevation is not None else self.actor.encode(part.history))
                     target_velocity = self.task.body_linear_velocity(part.state).detach()
                     velocity_error = (velocity - target_velocity).square()
                     velocity_loss = velocity_error.mean()

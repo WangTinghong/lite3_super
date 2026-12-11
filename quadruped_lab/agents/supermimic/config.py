@@ -1,8 +1,21 @@
 # Copyright (c) 2026-2027 zh
 """内容：声明混合专家历史策略的训练预算、预热排期和显式资源覆盖参数。"""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 import math
+
+from .elevation import ElevationConfig
+
+
+ELEVATION_ALGO_FIELDS = (
+    "elevation_enabled", "elevation_x_bounds", "elevation_y_bounds", "elevation_resolution_m",
+    "elevation_latent_dim", "elevation_height_clip_m", "elevation_sensor_grad",
+    "elevation_refresh_range", "elevation_edge_shift_m", "elevation_edge_blur_prob",
+    "elevation_z_bias_m", "elevation_noise_std_m", "elevation_hole_prob",
+    "elevation_dropout_prob", "elevation_odom_xy_drift_m",
+)
 
 
 RUNNER_RUNTIME_FIELDS = ("max_iterations", "save_interval", "log_interval", "imag_microbatch",
@@ -90,6 +103,22 @@ class SuperMimicConfig:
     driver_frac: float = 0.25
     expert_frac: float = 0.0
     driver_fade: tuple[int, int] = (1_000_000_000, 1_000_000_000)
+    # 局部高程图视觉分支配置；默认关闭，完全保持旧盲走配置与检查点兼容性。
+    elevation_enabled: bool = False
+    elevation_x_bounds: tuple[float, float] = (-0.36, 0.84)
+    elevation_y_bounds: tuple[float, float] = (-0.30, 0.30)
+    elevation_resolution_m: float = 0.04
+    elevation_latent_dim: int = 32
+    elevation_height_clip_m: float = 1.2
+    elevation_sensor_grad: bool = True
+    elevation_refresh_range: tuple[int, int] = (3, 5)
+    elevation_edge_shift_m: float = 0.02
+    elevation_edge_blur_prob: float = 0.5
+    elevation_z_bias_m: float = 0.015
+    elevation_noise_std_m: float = 0.008
+    elevation_hole_prob: float = 0.08
+    elevation_dropout_prob: float = 0.12
+    elevation_odom_xy_drift_m: float = 0.015
 
     def __post_init__(self):
         for name in ("actor_optimizer", "wm_optimizer"):
@@ -141,3 +170,28 @@ class SuperMimicConfig:
             raise ValueError("compile_imagination must be a boolean")
         if not isinstance(self.compile_backend, str) or not self.compile_backend:
             raise ValueError("Invalid compilation settings")
+        self.elevation_x_bounds = tuple(float(v) for v in self.elevation_x_bounds)
+        self.elevation_y_bounds = tuple(float(v) for v in self.elevation_y_bounds)
+        self.elevation_refresh_range = tuple(int(v) for v in self.elevation_refresh_range)
+        # 构造时校验全部高程图字段，保证网格尺寸与退化参数合法。
+        self.elevation_config()
+
+    def elevation_config(self) -> ElevationConfig:
+        """导出经校验的局部高程图配置对象。"""
+        return ElevationConfig(
+            enabled=self.elevation_enabled,
+            x_bounds=self.elevation_x_bounds,
+            y_bounds=self.elevation_y_bounds,
+            resolution_m=self.elevation_resolution_m,
+            latent_dim=self.elevation_latent_dim,
+            height_clip_m=self.elevation_height_clip_m,
+            sensor_grad=self.elevation_sensor_grad,
+            refresh_range=self.elevation_refresh_range,
+            edge_shift_m=self.elevation_edge_shift_m,
+            edge_blur_prob=self.elevation_edge_blur_prob,
+            z_bias_m=self.elevation_z_bias_m,
+            noise_std_m=self.elevation_noise_std_m,
+            hole_prob=self.elevation_hole_prob,
+            dropout_prob=self.elevation_dropout_prob,
+            odom_xy_drift_m=self.elevation_odom_xy_drift_m,
+        )
